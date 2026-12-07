@@ -4,6 +4,7 @@ import {
   invoiceSequenceWidth,
 } from '../config/business.js';
 import { InvoiceCounter } from '../models/invoice-counter.js';
+import { addressView } from '../utils/delivery-address.js';
 import { HttpError } from '../utils/http-error.js';
 import { findCustomerOrder } from './order-history.js';
 
@@ -77,6 +78,7 @@ export async function customerInvoice(filter) {
     invoiceNumber,
     invoiceType,
     invoiceAt,
+    address,
     items,
     taxBreakup,
     subtotalPaise,
@@ -93,6 +95,7 @@ export async function customerInvoice(filter) {
     invoiceType,
     issuedAt: invoiceAt,
     seller,
+    address: addressView(address),
     items: items.map((item) => invoiceLine(item, registered)),
     ...(registered && { taxBreakup }),
     subtotalPaise,

@@ -1,0 +1,24 @@
+.admin-workspace-frame { min-width: 0; }
+.admin-toolbar {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .65rem;
+  min-height: 3.7rem; padding: .45rem var(--room-pad); border-bottom: 1px solid var(--line);
+  background: #16181de8; backdrop-filter: blur(14px);
+}
+.admin-toolbar-actions { display: flex; align-items: center; gap: .45rem; margin-inline-start: auto; }
+.admin-layout :is(.admin-icon-button, .admin-command-trigger) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-width: 2.5rem; min-height: 2.5rem; padding: .4rem .55rem; background: #22262e; color: var(--text);
+  border: 1px solid #444b58; border-radius: .65rem; cursor: pointer; text-decoration: none;
+}
+.admin-layout :is(.admin-icon-button, .admin-command-trigger):hover {
+  border-color: #b78b51; box-shadow: 0 0 16px #ffb95425; color: var(--amber);
+}
+.admin-layout .admin-command-trigger { justify-content: flex-start; color: #d6d9e0; width: min(100%, 24rem); }
+.admin-layout .admin-sign-out { flex: none; white-space: nowrap; }
+.admin-command-trigger span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.admin-command-trigger kbd {
+  margin-inline-start: auto; padding: .1rem .32rem; border-radius: .28rem; border: 1px solid #59616e;
+  color: #c7ccda; font-size: .72rem; white-space: nowrap;
+}
+.admin-skip { position: fixed; z-index: 20; top: .5rem; left: .5rem; transform: translateY(-200%); }
+.admin-skip:focus { transform: none; background: var(--panel); padding: .7rem; }

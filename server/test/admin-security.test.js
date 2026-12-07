@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { signInBuyer } from './google-fixture.js';
 import { test } from 'node:test';
 import {
   adminSessionMs,
@@ -33,7 +34,7 @@ test('admin credentials, per-account and per-IP lockout', async (t) => {
   const origin = await startStore(t, { ADMIN_TRUST_LOOPBACK_PROXY: 'true' });
   const browser = shopper(origin);
   const customerEmail = 'customer@example.test';
-  await browser('/auth/register', post({ name: 'Customer', email: customerEmail, password }, 201));
+  await signInBuyer(browser, { name: 'Customer', email: customerEmail });
   const customerDenied = await browser(
     signin,
     post({ email: customerEmail, password }, 401, ip(1)),
@@ -152,7 +153,7 @@ test('mandatory enrollment, CSRF, one-time factors, idle cutoff and role removal
   await browser('/admin/settings', { status: 401 });
 
   const customer = shopper(origin);
-  await customer('/auth/login', post(credentials));
+  await signInBuyer(customer);
   await browser(signin, post({ ...credentials, code: enabled.value.recoveryCodes[2] }));
   await assert.rejects(removeAdministrator(email), /last store owner/);
   assert.equal(await removeAdministrator(email, { force: true }), true);

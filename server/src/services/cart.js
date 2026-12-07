@@ -1,6 +1,7 @@
 // Reads and updates cart inventory without exposing HTTP details.
 import { CartItem } from '../models/cart-item.js';
 import { publicProductFilter } from '../utils/product-compliance.js';
+import { lockAvailableProduct } from './product-availability.js';
 import { transaction } from './transaction.js';
 import { Product } from '../models/product.js';
 import { HttpError } from '../utils/http-error.js';
@@ -58,7 +59,8 @@ function stockError() {
 }
 
 export async function addCartItem(user, input, session = null) {
-  const product = await getProduct(input.slug, session);
+  if (!session) return transaction((transactionSession) => addCartItem(user, input, transactionSession));
+  const product = await lockAvailableProduct(input.slug, session);
   const identity = { user, product: product._id };
   const limit = Math.min(product.stock, maxCartQuantity);
   if (input.quantity > limit) throw stockError();
@@ -71,17 +73,8 @@ export async function addCartItem(user, input, session = null) {
     );
 
   if (!(await increment()).matchedCount) {
-    if (session) {
-      if (await CartItem.exists(identity).session(session)) throw stockError();
-      await new CartItem({ ...identity, quantity: input.quantity }).save({ session });
-      return;
-    }
-    try {
-      await CartItem.create({ ...identity, quantity: input.quantity });
-    } catch (error) {
-      if (error.code !== 11000) throw error;
-      if (!(await increment()).matchedCount) throw stockError();
-    }
+    if (await CartItem.exists(identity).session(session)) throw stockError();
+    await new CartItem({ ...identity, quantity: input.quantity }).save({ session });
   }
 }
 

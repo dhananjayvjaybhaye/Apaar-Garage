@@ -21,4 +21,6 @@ const cartItemSchema = new mongoose.Schema(
 
 cartItemSchema.index({ user: 1, product: 1 }, { unique: true });
 
+cartItemSchema.index({ product: 1 });
+
 export const CartItem = mongoose.model('CartItem', cartItemSchema);

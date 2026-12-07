@@ -84,9 +84,15 @@ it('requires each return condition and submits it without offering a premature r
   const entry = { _id: id, orderNumber, status: 'approved', reason: 'defective', actions: ['received', 'rejected'],
     items: [{ slug: 'car', name: 'Car', quantity: 1 }], paymentCollected: false, maximumRefundPaise: 100 };
   page.http.expectOne(url).flush(entry);
-  await page.text('Mark received');
-  expect(page.root.textContent).not.toContain('Record refund');
-  const select = page.field('#return-action', 'received', 'change');
+  await page.text('Update return');
+  const select = page.find<HTMLButtonElement>('#return-action');
+  select.click();
+  page.fixture.detectChanges();
+  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  expect(options.map((item) => item.textContent?.trim())).toContain('Mark received');
+  expect(options.map((item) => item.textContent?.trim())).not.toContain('Record refund');
+  options.find((item) => item.dataset['optionValue'] === 'received')!.click();
+  page.fixture.detectChanges();
   page.interactive(page.find('#return-condition-car'));
   expect(select.form!.checkValidity()).toBe(false);
   page.field('#return-condition-car', 'damaged', 'change');

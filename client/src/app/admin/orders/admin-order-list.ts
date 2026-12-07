@@ -1,6 +1,9 @@
+import { FormActions } from '../../ui/button/form-actions';
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '../../api-message';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { paisePerRupee } from '../admin.config';
@@ -15,13 +18,16 @@ interface OrdersPage {
 }
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, NgTemplateOutlet, RouterLink, FieldControl, FormField],
+  imports: [FormActions, AppSelect, SelectOption, CurrencyPipe, DatePipe, NgTemplateOutlet, RouterLink, FieldControl, FormField],
   templateUrl: './admin-order-list.html',
   styleUrl: './admin-order-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminOrderList {
   private readonly sessions = inject(AdminSessionStore);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly initialStatus = this.route.snapshot.queryParamMap.get('status') ?? '';
+  protected readonly initialConfirmation = this.route.snapshot.queryParamMap.get('needsConfirmation') === '1';
   private query = '';
   private requestedPage = 1;
   protected readonly data = signal<OrdersPage | null>(null);
@@ -34,6 +40,12 @@ export class AdminOrderList {
   protected readonly canExport = () => this.sessions.can('orders.export');
 
   constructor() {
+    const query = new URLSearchParams();
+    if (orderStatuses.includes(this.initialStatus as (typeof orderStatuses)[number])) {
+      query.set('status', this.initialStatus);
+    }
+    if (this.initialConfirmation) query.set('needsConfirmation', '1');
+    this.query = query.toString();
     void this.load(1);
   }
 

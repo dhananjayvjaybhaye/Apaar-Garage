@@ -26,10 +26,15 @@ export const routes: Routes = [
     title: 'Sign in | Apaar Garage',
   },
   {
-    path: 'register',
+    path: 'signup',
     loadComponent: () => import('./auth/auth-page').then((page) => page.AuthPage),
-    data: { register: true },
-    title: 'Create an account | Apaar Garage',
+    title: 'Create account | Apaar Garage',
+  },
+  {
+    path: 'account/addresses',
+    canActivate: [authGuard],
+    loadComponent: () => import('./addresses/saved-addresses-page').then((page) => page.SavedAddressesPage),
+    title: 'Saved addresses | Apaar Garage',
   },
   {
     path: 'account/privacy',
@@ -44,6 +49,7 @@ export const routes: Routes = [
   },
   {
     path: 'checkout/success/:orderNumber',
+    canActivate: [authGuard],
     loadComponent: () => import('./orders/order-success').then((page) => page.OrderSuccess),
     title: 'Order received | Apaar Garage',
   },
@@ -60,11 +66,13 @@ export const routes: Routes = [
   },
   {
     path: 'track-order/:orderNumber/invoice',
+    canActivate: [authGuard],
     loadComponent: () => import('./orders/order-invoice').then((page) => page.OrderInvoice),
     title: 'Order invoice | Apaar Garage',
   },
   {
     path: 'track-order/:orderNumber',
+    canActivate: [authGuard],
     loadComponent: () => import('./orders/order-tracking').then((page) => page.OrderTracking),
     title: 'Track order | Apaar Garage',
   },

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { productDeletionReasons } from '../services/product-trash.js';
 import { adminAudit } from '../services/audit.js';
 import {
   adjustStock,
@@ -39,29 +40,34 @@ const bulk = z.strictObject({
     .min(1)
     .max(adminBulkLimit)
     .refine((slugs) => new Set(slugs).size === slugs.length),
-  status: z.enum(['published', 'hidden']),
+  status: z.enum(['published', 'hidden', 'archived']),
 });
 const slug = (request) => validate(productSlug, request.params.slug);
 
 export const adminProducts = {
-  async list(req, res) {
+  async list(req, res, settings) {
     res.json(await listAdminProducts(validate(adminProductQuery, req.query),
-      hasAdminPermission(res.locals.user, adminPermission.productCost)));
+      hasAdminPermission(res.locals.user, adminPermission.productCost), {
+        ...settings, canDelete: hasAdminPermission(res.locals.user, adminPermission.productDelete),
+      }));
   },
-  async checklist(req, res) {
+  async checklist(req, res, settings) {
     const candidate = validate(payload, req.body);
-    res.json({ issues: productChecklist(candidate), draftIssues: draftProductIssues(candidate) });
+    res.json({ issues: productChecklist(candidate, settings.gstRegistered), draftIssues: draftProductIssues(candidate) });
   },
-  async bulk(req, res) {
+  async bulk(req, res, settings) {
     const { slugs, status } = validate(bulk, req.body);
-    res.json(await bulkProductStatus(slugs, status, adminAudit(req, res)));
+    res.json(await bulkProductStatus(slugs, status, adminAudit(req, res), settings.gstRegistered));
   },
   async detail(req, res) {
     const includeCost = hasAdminPermission(res.locals.user, adminPermission.productCost);
-    res.json((await adminProduct(slug(req), null, includeCost)).toObject());
+    const product = (await adminProduct(slug(req), null, includeCost)).toObject();
+    if (hasAdminPermission(res.locals.user, adminPermission.productDelete))
+      [product.deletionReason] = await productDeletionReasons([product]);
+    res.json(product);
   },
-  async create(req, res) {
-    res.status(201).json((await createProduct(req.body, adminAudit(req, res))).toObject());
+  async create(req, res, settings) {
+    res.status(201).json((await createProduct(req.body, adminAudit(req, res), undefined, settings)).toObject());
   },
   async duplicate(req, res) {
     const options = validate(duplicateOptions, req.body);
@@ -70,10 +76,11 @@ export const adminProducts = {
       .status(options.includeImages ? 201 : 200)
       .json(options.includeImages ? copy.toObject() : copy);
   },
-  async edit(req, res) {
-    res.json(
-      (await editProduct(slug(req), validate(patch, req.body), adminAudit(req, res))).toObject(),
-    );
+  async edit(req, res, settings) {
+    const product = (await editProduct(slug(req), validate(patch, req.body), adminAudit(req, res), settings)).toObject();
+    if (hasAdminPermission(res.locals.user, adminPermission.productDelete))
+      [product.deletionReason] = await productDeletionReasons([product]);
+    res.json(product);
   },
   async stock(req, res) {
     const { delta, reason } = validate(adjustment, req.body);

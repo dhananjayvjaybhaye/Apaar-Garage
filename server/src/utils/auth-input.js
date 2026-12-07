@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   administratorPasswordMinimum,
   passwordMaximumBytes,
-  registrationPasswordMinimum,
 } from '../config/auth.js';
 
 export const accountEmail = z
@@ -22,9 +21,4 @@ const minimumLength = (size) =>
   password.refine((value) => value.length >= size, 'Use at least ' + size + ' characters.');
 
 export const credentials = z.strictObject({ email: accountEmail, password });
-export const registration = credentials.extend({
-  name: z.string().trim().min(1, 'Enter your name.').max(80),
-  password: minimumLength(registrationPasswordMinimum),
-});
-
 export const administratorPassword = minimumLength(administratorPasswordMinimum);

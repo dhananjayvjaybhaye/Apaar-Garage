@@ -1,17 +1,20 @@
+import { FormActions } from '../../ui/button/form-actions';
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
 import { orderLabel, type AdminOrder } from './admin-order-types';
 
 export interface OrderCommand {
-  path: 'confirmation' | 'notes' | 'status' | 'payment';
+  path: 'address' | 'confirmation' | 'notes' | 'status' | 'payment';
   body: object;
   onSuccess?: () => void;
 }
 
 @Component({
   selector: 'app-admin-order-actions',
-  imports: [DatePipe, FieldControl, FormField],
+  imports: [FormActions, AppSelect, SelectOption, DatePipe, FieldControl, FormField],
   templateUrl: './admin-order-actions.html',
   styles: `
     :host { display: grid; gap: .75rem; }

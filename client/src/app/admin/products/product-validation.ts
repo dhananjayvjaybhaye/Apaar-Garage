@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { issueFor } from './admin-product-feedback';
 import type { AdminProductIssue } from './admin-product-types';
-import { generalFields, metadataFields, rcFields } from './admin-products.config';
+import { generalFields, metadataFields, moreDetailsFields, rcFields } from './admin-products.config';
 
 export const fieldId = (key: string) => 'product-' + key.replaceAll('.', '-');
 
@@ -42,9 +42,8 @@ export function groupedIssues(issues: AdminProductIssue[]) {
 
 export function errorTarget(key: string, draft: Record<string, string>) {
   if (key === 'manufacturerOrImporter') {
-    const usingImporter = draft['importerName'] || draft['importerAddress'];
-    const usingManufacturer = draft['manufacturerName'] || draft['manufacturerAddress'];
-    const prefix = usingImporter && !usingManufacturer ? 'importer' : 'manufacturer';
+    const imported = draft['imported'] === 'true' || (!draft['imported'] && Boolean(draft['importerName'] || draft['importerAddress']));
+    const prefix = imported ? 'importer' : 'manufacturer';
     return fieldId(prefix + (draft[prefix + 'Name']?.trim() ? 'Address' : 'Name'));
   }
   if (key === 'bis')
@@ -53,7 +52,7 @@ export function errorTarget(key: string, draft: Record<string, string>) {
   if (key === 'imageAlts' || key.startsWith('imageAlts.'))
     return 'product-image-alt-' + (key.split('.')[1] ?? '0');
   if (key === 'dimensionsMm') return fieldId('dimensionsMm.length');
-  const field = [...generalFields, rcFields, metadataFields]
+  const field = [...generalFields, rcFields, metadataFields, moreDetailsFields]
     .flatMap(({ fields }) => fields)
     .find(({ key: candidate }) => candidate === key || key.startsWith(candidate + '.'));
   return field ? fieldId(field.key) : key === 'glbUrl' ? fieldId(key) : undefined;

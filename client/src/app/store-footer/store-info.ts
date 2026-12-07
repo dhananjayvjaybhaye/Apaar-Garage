@@ -19,6 +19,7 @@ export interface StoreInfo {
     address: string | null;
   };
   defaultReturnWindowDays: number;
+  defaultWarrantyDays?: number;
   deliveryEstimate: string;
   orderRetentionDays: number;
   complaints: { acknowledgementHours: number; resolutionMonths: number };

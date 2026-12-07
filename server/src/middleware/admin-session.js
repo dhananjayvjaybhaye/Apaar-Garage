@@ -26,6 +26,8 @@ export async function describeAdmin(user, session) {
     email: user.email,
     canEditSettings: permissions.includes(adminPermission.settingsWrite),
     permissions,
+    access: user.adminAccess === 'owner' ? 'owner' : 'staff',
+    environment: process.env.NODE_ENV === 'production' ? 'Production' : 'Local',
     hasStaff: await hasStaffAccount(),
     csrfToken: session.csrf,
     setupRequired: session.scope === setupCookieScope,

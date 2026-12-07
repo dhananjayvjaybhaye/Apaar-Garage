@@ -31,10 +31,10 @@ export function createSupportRouter(session) {
   const limit = requestLimit({ limit: 15, message: 'Too many support requests. Try again later.' });
   router.post('/', limit, async (req, res) => {
     const input = validate(supportInput, req.body);
-    const user = await session.findUser(req);
+    const user = await session.findUser(req, res);
     const ticket = await recordSupportRequest(
       input,
-      user?.email === input.email ? user._id : undefined,
+      user?._id,
     );
     res.status(201).json({ reference: ticket.ticketNumber, ...publicTicket(ticket) });
   });

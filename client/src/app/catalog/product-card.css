@@ -32,6 +32,8 @@
 .product:focus-within {
   border-color: #6b5553;
 }
+.product-photo-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+
 .product-photo {
   display: block;
   position: relative;

@@ -1,3 +1,7 @@
+import { ProductDeleteDialog, type ProductDeletionTarget } from './product-delete-dialog';
+import { FormActions } from '../../ui/button/form-actions';
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { AdminProductDrafts } from './admin-product-drafts';
 import { draftFields, type AdminProductSummary } from './admin-product-types';
 import { FormField, FieldControl } from '../../ui/form-field/form-field';
@@ -41,7 +45,7 @@ type Filters = Record<FilterKey, string>;
 
 @Component({
   selector: 'app-admin-product-list',
-  imports: [FormField, FieldControl, CurrencyPipe, TitleCasePipe, RouterLink],
+  imports: [ProductDeleteDialog, FormActions, AppSelect, SelectOption, FormField, FieldControl, CurrencyPipe, TitleCasePipe, RouterLink],
   templateUrl: './admin-product-list.html',
   styleUrl: './admin-products.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +54,8 @@ export class AdminProductList {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(AdminSessionStore);
+  protected readonly canDelete = () => this.api.can('products.delete');
+  protected readonly deletion = signal<ProductDeletionTarget[]>([]);
   protected readonly canWrite = () => this.api.can('products.write');
   protected readonly canImport = () => this.api.can('products.import');
   private readonly toasts = inject(Toasts);
@@ -123,6 +129,19 @@ export class AdminProductList {
 
   protected all(checked: boolean, page: AdminProductPage) {
     this.selected.set(new Set(checked ? page.items.map(({ slug }) => slug) : []));
+  }
+
+  protected openBulkDelete(items: AdminProductSummary[]) {
+    this.deletion.set(items.filter(({ slug }) => this.selected().has(slug)));
+  }
+
+  protected deletionChanged() {
+    this.selected.set(new Set());
+    if (this.page() > 1 && this.listing.value()?.items.length === this.deletion().length) {
+      this.setPage(this.page() - 1);
+    } else {
+      this.listing.reload();
+    }
   }
 
   protected async bulk(status: 'hidden' | 'published') {

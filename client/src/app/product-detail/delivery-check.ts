@@ -1,16 +1,18 @@
+import { FormActions } from '../ui/button/form-actions';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiMessage } from '../api-message';
 
 @Component({
+  imports: [FormActions],
   selector: 'app-delivery-check',
   template: `
     <form (submit)="check($event, pin.value)">
       <label>Delivery pincode
         <input #pin type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" [disabled]="busy()" aria-describedby="delivery-pin-help" [attr.aria-invalid]="invalid()" placeholder="6 digits" (input)="result.set(null); error.set(''); invalid.set(false)" />
       </label>
-      <button class="secondary-button" type="submit" [disabled]="busy()">Check delivery</button>
+      <app-form-actions><button actionPrimary class="secondary-button" type="submit" [disabled]="busy()">Check delivery</button></app-form-actions>
     </form>
     @if (result(); as delivery) {
       <p role="status">{{ delivery.estimate }} {{ delivery.cod ? 'Cash on Delivery is available.' : 'Cash on Delivery is unavailable for this pincode.' }}</p>

@@ -1,6 +1,20 @@
 .selection-tools { margin-block: .7rem; }
 .product-table { min-width: 48rem; }
 .product-table small { display: block; color: var(--muted); }
+.product-delete-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: 85dvh;
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel, #14181d);
+}
+.product-delete-dialog::backdrop { background: rgb(0 0 0 / 75%); }
+.product-delete-dialog app-form-field { margin-block: 0.75rem; }
+.trash-list { display: grid; gap: 1rem; list-style: none; padding: 0; }
+.media-uploads { display: grid; gap: 0.35rem; list-style: none; padding: 0; }
+.media-uploads li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
+.media-uploads progress { accent-color: var(--accent); }
+
 .product-cell { display: flex; align-items: center; gap: .45rem; min-width: 9rem; }
 .product-cell img { object-fit: cover; border-radius: .25rem; }
 .product-table input[type=checkbox] { width: 1.2rem; height: 1.2rem; }

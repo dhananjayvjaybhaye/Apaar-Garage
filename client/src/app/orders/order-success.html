@@ -20,15 +20,15 @@
       <p class="muted">{{ order.deliveryEstimate }}</p>
     }
     <div appReveal [gentleReveal]="true"><app-order-totals appTilt [tiltDegrees]="2" [summary]="order" /></div>
-    <nav aria-label="Order links">
-      <a class="primary-button" [routerLink]="['/track-order', order.orderNumber]">Track order</a>
-      @if (!order.guest) { <a class="secondary-button" routerLink="/orders">Order history</a> }
-    </nav>
   } @else {
     <h1>Order unavailable</h1>
     <app-shop-state title="Couldn’t load your confirmation" [message]="state.error ?? 'Try again in a moment.'" [retryable]="true" (retry)="retry()" />
   }
-  <nav aria-label="Continue shopping">
+  <app-form-actions>
     <a class="secondary-button" routerLink="/catalog">Continue shopping</a>
-  </nav>
+    @if (state.order) { <a class="secondary-button" routerLink="/orders">Order history</a> }
+    @if (state.order; as order) {
+      <a actionPrimary class="primary-button" [routerLink]="['/track-order', order.orderNumber]">Track order</a>
+    }
+  </app-form-actions>
 </main>

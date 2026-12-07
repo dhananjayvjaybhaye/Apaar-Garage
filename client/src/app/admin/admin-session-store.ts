@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, map, tap } from 'rxjs';
 import { adminAuthApi, adminCsrfHeader, adminNavigation } from './admin.config';
 
 export interface AdminSession {
@@ -15,6 +15,8 @@ export interface AdminSession {
   canEditSettings?: boolean;
   permissions?: readonly string[];
   hasStaff?: boolean;
+  access?: 'owner' | 'staff';
+  environment?: 'Local' | 'Production';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -118,14 +120,24 @@ export class AdminSessionStore {
     return this.request<T>(method, path, body);
   }
 
-  async upload<T>(path: string, file: File, contentType: string) {
+  async upload<T>(path: string, file: File, contentType: string, progress?: (percent: number) => void) {
     const current = this.session();
     const headers = new HttpHeaders({
       'Content-Type': contentType,
       ...(current && { [adminCsrfHeader]: current.csrfToken }),
     });
     try {
-      return await firstValueFrom(this.http.post<T>(path, file, { headers }));
+      return await firstValueFrom(this.http.post<T>(path, file, {
+        headers, observe: 'events', reportProgress: Boolean(progress),
+      }).pipe(
+        tap((event) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            progress?.(Math.min(100, Math.round(event.loaded / (event.total || file.size) * 100)));
+          }
+        }),
+        filter((event): event is HttpResponse<T> => event instanceof HttpResponse),
+        map((response) => response.body as T),
+      ));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) this.expire();
       throw error;

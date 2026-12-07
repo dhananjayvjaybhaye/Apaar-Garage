@@ -4,7 +4,14 @@
       <a routerLink="/admin/products">Products</a>
       <h1>{{ editing() ? 'Edit product' : 'Create product' }}</h1>
     </div>
+    @if (canDelete() && deletionTarget() && !loading() && !loadError()) {
+      <button class="danger-button" type="button" [disabled]="saving() || uploading()" (click)="deletionOpen.set(true)">Delete</button>
+    }
   </header>
+  @if (deletionOpen() && deletionTarget(); as target) {
+    <app-product-delete-dialog [targets]="[target]" (dismissed)="deletionOpen.set(false)"
+      (changed)="deletionChanged($event)" />
+  }
   @if (loading()) {
     <p role="status">Loading product…</p>
     <div class="skeleton product-skeleton" aria-hidden="true"></div>
@@ -121,6 +128,7 @@
           @for (group of groups; track group.title) {
             <app-admin-product-fields
               [prefilled]="prefilled()"
+              [settings]="editorSettings()"
               [group]="group"
               [draft]="fields()"
               [editing]="editing()"
@@ -144,6 +152,7 @@
           @if (fields()['productType'] === 'rc') {
             <app-admin-product-fields
               [prefilled]="prefilled()"
+              [settings]="editorSettings()"
               [group]="rcFields"
               [draft]="fields()"
               [editing]="editing()"
@@ -152,6 +161,11 @@
               (changed)="edit($event)"
             />
           }
+          <details class="admin-box">
+            <summary>More details</summary>
+            <app-admin-product-fields [group]="moreDetails" [settings]="editorSettings()" [draft]="fields()"
+              [editing]="editing()" [prefilled]="prefilled()" [issues]="errors()" (blurred)="blur($event)" (changed)="edit($event)" />
+          </details>
           <app-admin-product-fields
             [prefilled]="prefilled()"
             [group]="metadata"
@@ -162,8 +176,8 @@
             (changed)="edit($event)"
           />
         </fieldset>
-        <div class="admin-tools product-action-bar">
-          <button class="primary-button" type="submit" [disabled]="saving() || uploading()">
+        <app-form-actions class="admin-tools product-action-bar">
+          <button appButton="primary" class="primary-button" type="submit" [buttonLoading]="saving()" [buttonDisabled]="uploading()">
             {{
               status() === 'draft'
                 ? 'Save draft'
@@ -203,7 +217,7 @@
           @if (saving()) {
             <span role="status">Saving product…</span>
           }
-        </div>
+        </app-form-actions>
       </form>
 
       <aside class="editor-side" aria-label="Inventory and margin">

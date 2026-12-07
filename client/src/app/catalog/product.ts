@@ -74,7 +74,7 @@ export interface RcProduct extends BaseProduct {
   skillLevel: typeof skillLevels[number];
   recommendedAge: number;
   readyToRun: boolean;
-  warrantyDays: number;
+  warrantyDays?: number;
   boxContents: string[];
 }
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { deleteBuyer, signInBuyer } from './google-fixture.js';
 import { test } from 'node:test';
 import { seedProducts } from '../scripts/products.js';
 import { complaintDueAt } from '../src/utils/complaint-deadline.js';
@@ -11,7 +12,6 @@ import { address, makeAdmin, shopper, startStore } from './store-fixture.js';
 
 const credentials = {
   email: 'privacy-user@example.test',
-  password: 'sample-password',
   name: 'Privacy Buyer',
 };
 const subscription = {
@@ -22,7 +22,7 @@ const subscription = {
 };
 const ticketInput = {
   name: credentials.name,
-  email: credentials.email,
+  email: 'ticket-replies@example.test',
   phone: '+91 98765 43210',
   category: 'grievance',
   message: 'Sample private request.',
@@ -34,10 +34,13 @@ test('support deadlines and customer-controlled data', async (t) => {
   const admin = await makeAdmin(origin);
   const account = shopper(origin);
   const visitor = shopper(origin);
-  await account('/auth/register', post(credentials, 201));
+  await signInBuyer(account, credentials);
   let ticketNumber;
 
-  await t.test('ticket deadlines, private lookup and reply thread', async () => {
+  await t.test('public grievance intake and linked tickets, deadlines and reply thread', async () => {
+    const publicTicket = (await visitor('/support', post(ticketInput, 201))).value;
+    const record = await SupportRequest.findOne({ ticketNumber: publicTicket.ticketNumber });
+    assert.equal(record.account, undefined);
     const { value: ticket, headers } = await account('/support', post(ticketInput, 201));
     ticketNumber = ticket.ticketNumber;
     assert.match(ticketNumber, /^AGT-[0-9A-F]{16}$/);
@@ -52,7 +55,7 @@ test('support deadlines and customer-controlled data', async (t) => {
       '2026-02-28T11:00:00.000Z',
     );
     await visitor('/support/status', post({ ticketNumber, email: 'other@example.test' }, 404));
-    const filter = { ticketNumber, email: credentials.email.toUpperCase() };
+    const filter = { ticketNumber, email: ticketInput.email.toUpperCase() };
     assert.equal((await visitor('/support/status', post(filter))).value.status, 'open');
     const staff = '/admin/support/' + ticketNumber;
     const ack = await admin(staff, {
@@ -113,13 +116,9 @@ test('support deadlines and customer-controlled data', async (t) => {
       assert.equal(exportResponse.value.tickets[0].ticketNumber, ticketNumber);
       assert.equal(exportResponse.value.subscription.consent.textVersion, 'newsletter-v2');
       assert.ok(!JSON.stringify(exportResponse.value).includes('passwordHash'));
-      await account('/account/delete', post({ confirm: true, password: 'wrong' }, 401));
-      const close = () =>
-        account('/account/delete', post({ confirm: true, password: credentials.password }, 204));
-      await account(
-        '/account/delete',
-        post({ confirm: true, password: credentials.password }, 409),
-      );
+      await deleteBuyer(account, { ...credentials, sub: 'wrong-account', status: 401 });
+      const close = () => deleteBuyer(account, credentials);
+      await deleteBuyer(account, { ...credentials, status: 409 });
       await account('/orders/' + orderNumber + '/cancel', post({ note: 'My private message' }));
       const prior = await Order.findOne({ number: orderNumber }).lean();
       assert.deepEqual(

@@ -1,17 +1,19 @@
 <section aria-labelledby="review-title">
   <h2 id="review-title">Verified buyer reviews</h2>
-  @if (access.hasValue() && access.value().canReview && !posted()) {
+  @if (!auth.user()) {
+    <p class="muted"><a routerLink="/login" [queryParams]="{ returnUrl: '/product/' + slug() }">Sign in to read or write reviews.</a></p>
+  } @else if (access.hasValue() && access.value().canReview && !posted()) {
     <form (ngSubmit)="submit()">
       <div>
         <label for="review-rating">Your rating</label>
-        <select id="review-rating" name="rating" [ngModel]="rating()" (ngModelChange)="rating.set(+$event)" required>
-          <option [ngValue]="0" disabled>Select stars</option>
-          @for (stars of choices; track stars) { <option [ngValue]="stars">{{ stars }} {{ stars === 1 ? 'star' : 'stars' }}</option> }
-        </select>
+        <app-select id="review-rating" label="Your rating" name="rating" [ngModel]="rating()" (ngModelChange)="rating.set(+$event)" required>
+          <app-option [ngValue]="0" disabled label="Select stars" />
+          @for (stars of choices; track stars) { <app-option [ngValue]="stars" [label]="(stars) + ' ' + (stars === 1 ? 'star' : 'stars')" /> }
+        </app-select>
       </div>
       <label for="review-comment">Your review</label>
       <textarea id="review-comment" rows="4" name="comment" [ngModel]="comment()" (ngModelChange)="comment.set($event)" maxlength="1000" required></textarea>
-      <button class="primary-button" type="submit" [disabled]="pending()">{{ pending() ? 'Posting…' : 'Post review' }}</button>
+      <app-form-actions><button actionPrimary class="primary-button" type="submit" [disabled]="pending()">{{ pending() ? 'Posting…' : 'Post review' }}</button></app-form-actions>
     </form>
   } @else if (posted()) {
     <p role="status">Thanks for sharing your review.</p>
@@ -20,14 +22,14 @@
   } @else if (access.error()) {
     <p>We couldn’t verify your purchase. <button class="secondary-button" type="button" (click)="access.reload()">Try again</button></p>
   } @else {
-    <p class="muted">Reviews are open to customers after delivery. If you checked out as a guest, use the same browser.</p>
+    <p class="muted">You can review this model after your order is delivered.</p>
   }
   @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
 
-  @if (reviews.isLoading()) {
+  @if (auth.user() && reviews.isLoading()) {
     <p class="visually-hidden" role="status">Loading reviews…</p>
     <div class="skeleton review-placeholder" appAmbientVisible aria-hidden="true"></div>
-  } @else if (reviews.hasValue()) {
+  } @else if (auth.user() && reviews.hasValue()) {
     @let result = reviews.value();
     @if (result.items.length) {
       <ul>
@@ -52,7 +54,7 @@
         <button class="secondary-button" type="button" [disabled]="result.page >= result.totalPages" (click)="page.set(result.page + 1)">Next</button>
       </nav>
     }
-  } @else {
+  } @else if (auth.user()) {
     <p class="error-text" role="alert">Reviews couldn’t load.</p>
     <button class="secondary-button" type="button" (click)="reviews.reload()">Try again</button>
   }

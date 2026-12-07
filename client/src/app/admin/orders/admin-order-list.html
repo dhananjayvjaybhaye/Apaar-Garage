@@ -11,16 +11,16 @@
         <input [appFieldControl]="search" type="search" name="q" maxlength="100" />
       </app-form-field>
       <app-form-field #state controlId="order-filter-status" label="Status">
-        <select [appFieldControl]="state" name="status">
-          <option value="">All statuses</option>
-          @for (status of statuses; track status) { <option [value]="status">{{ label(status) }}</option> }
-        </select>
+        <app-select [appFieldControl]="state" name="status">
+          <app-option value="" label="All statuses" />
+          @for (status of statuses; track status) { <app-option [value]="status" [selected]="status === initialStatus" [label]="(label(status))" /> }
+        </app-select>
       </app-form-field>
       <app-form-field #sort controlId="order-sort" label="Sort by">
-        <select [appFieldControl]="sort" name="sort">
-          <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
-          <option value="highest">Highest total</option><option value="lowest">Lowest total</option>
-        </select>
+        <app-select [appFieldControl]="sort" name="sort">
+          <app-option value="newest" label="Newest first" /><app-option value="oldest" label="Oldest first" />
+          <app-option value="highest" label="Highest total" /><app-option value="lowest" label="Lowest total" />
+        </app-select>
       </app-form-field>
       <app-form-field #from controlId="order-from" label="From date (IST)">
         <input [appFieldControl]="from" type="date" name="from" />
@@ -32,10 +32,10 @@
     <fieldset class="admin-tools">
       <legend>Only show</legend>
       <label><input type="checkbox" name="flagged" value="1" /> Risk flagged</label>
-      <label><input type="checkbox" name="needsConfirmation" value="1" /> Needs customer confirmation</label>
+      <label><input type="checkbox" name="needsConfirmation" value="1" [checked]="initialConfirmation" /> Needs customer confirmation</label>
       <label><input type="checkbox" name="codToCollect" value="1" /> COD to collect</label>
     </fieldset>
-    <button class="primary-button" type="submit" [disabled]="loading()">Apply filters</button>
+    <app-form-actions><button actionPrimary class="primary-button" type="submit" [disabled]="loading()">Apply filters</button></app-form-actions>
   </form>
 
   @if (loading()) {

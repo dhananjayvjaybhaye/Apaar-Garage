@@ -1,3 +1,4 @@
+import { FormActions } from '../../ui/button/form-actions';
 import { CurrencyPipe, TitleCasePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -14,12 +15,11 @@ type ProductView = Pick<AdminProductSummary, 'name' | 'sku' | 'brand' | 'categor
 };
 
 @Component({
-  imports: [CurrencyPipe, TitleCasePipe, RouterLink],
+  imports: [FormActions, CurrencyPipe, TitleCasePipe, RouterLink],
   template: `
     <main>
       <header class="admin-header">
         <h1>{{ product.hasValue() ? product.value().name : 'Product details' }}</h1>
-        <a class="secondary-button" routerLink="/admin/products">Back to products</a>
       </header>
       @if (product.hasValue()) {
         @let item = product.value();
@@ -40,7 +40,8 @@ type ProductView = Pick<AdminProductSummary, 'name' | 'sku' | 'brand' | 'categor
         <p class="error-text" role="alert">{{ error() }}</p>
         <button type="button" class="secondary-button" (click)="product.reload()">Retry</button>
       }
-    </main>
+      <app-form-actions><a class="secondary-button" routerLink="/admin/products">Back to products</a></app-form-actions>
+</main>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

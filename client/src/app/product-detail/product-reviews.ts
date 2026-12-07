@@ -1,7 +1,11 @@
+import { FormActions } from '../ui/button/form-actions';
+import { AppSelect } from '../ui/select/select';
+import { SelectOption } from '../ui/select/select-option';
 import { AmbientVisible } from '../motion/ambient-visible';
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { apiMessage } from '../api-message';
@@ -22,7 +26,7 @@ interface ReviewPage {
 
 @Component({
   selector: 'app-product-reviews',
-  imports: [AmbientVisible, DatePipe, FormsModule],
+  imports: [FormActions, AppSelect, SelectOption, AmbientVisible, DatePipe, FormsModule, RouterLink],
   templateUrl: './product-reviews.html',
   styleUrl: './product-reviews.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +36,7 @@ export class ProductReviews {
   readonly submitted = output<RatingSummary>();
 
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthStore);
+  protected readonly auth = inject(AuthStore);
   private readonly url = () => '/api/products/' + encodeURIComponent(this.slug());
   protected readonly page = linkedSignal({ source: this.slug, computation: () => 1 });
   protected readonly rating = linkedSignal({ source: this.slug, computation: () => 0 });
@@ -42,13 +46,12 @@ export class ProductReviews {
   protected readonly posted = linkedSignal({ source: this.slug, computation: () => false });
   protected readonly choices = [5, 4, 3, 2, 1];
 
-  protected readonly reviews = httpResource<ReviewPage>(() => ({
+  protected readonly reviews = httpResource<ReviewPage>(() => this.auth.user() ? ({
     url: this.url() + '/reviews',
     params: { page: this.page() },
-  }));
+  }) : undefined);
   protected readonly access = httpResource<{ canReview: boolean; reviewed: boolean }>(() => {
-    const status = this.auth.status();
-    if (status === 'checking') return undefined;
+    if (!this.auth.user()) return undefined;
     return { url: this.url() + '/review-access' };
   });
 

@@ -17,7 +17,7 @@
 .admin-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem; margin-block-end: 1rem; }
 .admin-box { border: 1px solid var(--line); border-radius: .7rem; background: var(--panel); padding: .85rem; min-width: 0; }
 .admin-tools { display: flex; gap: .55rem; flex-wrap: wrap; align-items: center; }
-.admin-layout :is(input:not([type=checkbox]), select, textarea):not(.shared-field-control) { min-width: 0; padding: .45rem .5rem; border: 1px solid var(--control-line); border-radius: .4rem; background: var(--background); color: var(--text); font: inherit; min-height: 2.6rem; }
+.admin-layout :is(input:not([type=checkbox]), textarea):not(.shared-field-control, .select-proxy) { min-width: 0; padding: .45rem .5rem; border: 1px solid var(--control-line); border-radius: .4rem; background: var(--background); color: var(--text); font: inherit; min-height: 2.6rem; }
 .admin-layout textarea { resize: vertical; }
 .admin-layout :is(button, a.primary-button, a.secondary-button) { font: inherit; min-height: 2.75rem; }
 .admin-table-wrap { overflow: auto; max-height: 68vh; border: 1px solid var(--line); border-radius: .55rem; }

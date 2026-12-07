@@ -6,6 +6,7 @@ import { validateBytes } from 'gltf-validator';
 import sharp from 'sharp';
 import { imageLongEdge, imageMaxPixels, webpQuality } from '../config/admin-panel.js';
 import { HttpError } from '../utils/http-error.js';
+import { managedMediaName } from './product-media-cleanup.js';
 
 const jsonChunk = 0x4e4f534a;
 const glbMagic = 0x46546c67;
@@ -95,8 +96,7 @@ function uploadToCloud(config, bytes, type, id) {
 }
 
 export function createProductMedia({ cloud, localDirectory }) {
-  const store = async (bytes, type) => {
-    const id = randomUUID();
+  const store = async (bytes, type, id = randomUUID()) => {
     if (cloud) {
       const url = await uploadToCloud(cloud, bytes, type, id);
       return {
@@ -109,12 +109,59 @@ export function createProductMedia({ cloud, localDirectory }) {
       };
     }
     if (!localDirectory)
-      throw new HttpError(503, 'Configure Cloudinary before uploading media in production.');
+      throw new HttpError(503, 'Configure Cloudinary before uploading media on this server.');
     await mkdir(localDirectory, { recursive: true });
     const filename = id + '.' + type;
     const path = join(localDirectory, filename);
     await writeFile(path, bytes, { flag: 'wx' });
     return { url: '/api/uploads/' + filename, remove: () => unlink(path) };
   };
-  return { localDirectory, store, save: async (bytes, type) => (await store(bytes, type)).url };
+  async function remove(url) {
+    const name = managedMediaName(url);
+    if (!name) return;
+    const local = url.startsWith('/api/uploads/');
+    const root = name.replace(/-w\d+\.webp$/, '');
+    const files = root === name ? [name] : [name, root + '-w320.webp', root + '-w640.webp'];
+    for (const file of new Set(files)) {
+      if (local) {
+        if (!localDirectory) throw new Error('Local product media is unavailable.');
+        await unlink(join(localDirectory, file)).catch((error) => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+      } else {
+        if (!cloud || !url.startsWith('https://res.cloudinary.com/' + cloud.cloud_name + '/'))
+          throw new Error('The product media storage account is unavailable.');
+        const raw = file.endsWith('.glb');
+        const result = await cloudinary.uploader.destroy(
+          'apaar-garage/products/' + (raw ? file : file.slice(0, -5)),
+          { ...cloud, resource_type: raw ? 'raw' : 'image', invalidate: true },
+        );
+        if (!['ok', 'not found'].includes(result.result)) throw new Error('Cloudinary could not remove the upload.');
+      }
+    }
+  }
+
+  async function storeImage(buffer) {
+    const bytes = await convertProductImage(buffer);
+    const { width } = await sharp(bytes).metadata();
+    const id = randomUUID();
+    const assets = [];
+    try {
+      for (const size of [320, 640].filter((size) => size < width)) {
+        const resized = await sharp(bytes).resize({ width: size }).webp({ quality: webpQuality }).toBuffer();
+        assets.push(await store(resized, 'webp', id + '-w' + size));
+      }
+      const primary = await store(bytes, 'webp', id + '-w' + width);
+      assets.push(primary);
+      return {
+        url: primary.url, bytes: bytes.length,
+        remove: async () => { await Promise.allSettled(assets.map((asset) => asset.remove())); },
+      };
+    } catch (error) {
+      await Promise.allSettled(assets.map((asset) => asset.remove()));
+      throw error;
+    }
+  }
+
+  return { localDirectory, storeImage, remove, save: async (bytes, type) => (await store(bytes, type)).url };
 }

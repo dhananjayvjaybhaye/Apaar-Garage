@@ -17,7 +17,7 @@
           <input name="reason" [appFieldControl]="reason" required maxlength="250" />
         </app-form-field>
       </div>
-      <button type="submit" class="primary-button">Block contact</button>
+      <app-form-actions><button actionPrimary type="submit" class="warning-button">Block contact</button></app-form-actions>
     </fieldset>
   </form>
   @if (removing(); as contact) {
@@ -27,10 +27,10 @@
       <app-form-field #reason controlId="unblock-reason" label="Reason for removal" [required]="true">
         <input #removal [appFieldControl]="reason" required maxlength="250" [disabled]="action.busy()" />
       </app-form-field>
-      <div class="admin-tools">
-        <button type="submit" class="primary-button" [disabled]="action.busy()">Confirm removal</button>
+      <app-form-actions class="admin-tools">
+        <button type="submit" class="danger-button" actionDanger [disabled]="action.busy()">Confirm removal</button>
         <button type="button" class="secondary-button" [disabled]="action.busy()" (click)="removing.set(null)">Cancel</button>
-      </div>
+      </app-form-actions>
     </form>
   }
   @if (list.resource.isLoading()) { <p role="status">Loading blocked contacts…</p> }

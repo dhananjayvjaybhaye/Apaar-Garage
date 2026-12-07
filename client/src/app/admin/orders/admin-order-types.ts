@@ -1,3 +1,4 @@
+import type { AddressView } from '../../addresses/address';
 import type { CustomerOrder } from '../../orders/orders-api';
 
 export const orderApi = '/api/admin/orders';
@@ -11,16 +12,6 @@ export type ConfirmationStatus = 'pending' | 'confirmed' | 'unreachable' | 'decl
 
 export function orderLabel(value: string) {
   return value ? value[0].toUpperCase() + value.slice(1).replaceAll('_', ' ') : '';
-}
-
-export interface OrderAddress {
-  fullName?: string;
-  phone?: string;
-  addressLine1?: string;
-  addressLine2?: string;
-  city?: string;
-  state?: string;
-  pincode?: string;
 }
 
 export interface OrderSummary {
@@ -38,7 +29,8 @@ export interface OrderSummary {
 }
 
 export interface AdminOrder extends Omit<CustomerOrder, 'items' | 'shipment'> {
-  address?: OrderAddress;
+  address?: AddressView;
+  canEditAddress?: boolean;
   items: (CustomerOrder['items'][number] & { sku?: string; discountPaise?: number })[];
   invoiceType?: 'tax_invoice' | 'bill_of_supply';
   taxBreakup?: {

@@ -21,6 +21,7 @@ export const productBusinessFields = {
   countryOfOrigin: label,
   manufacturerName: label,
   manufacturerAddress: label,
+  imported: Boolean,
   importerName: label,
   importerAddress: label,
   genericName: label,

@@ -50,6 +50,59 @@ Open an order to review tax, risk flags, the status timeline, and internal notes
 
 Open **Admin → Returns** for the cross-order queue. Open a request to approve or reject it. When receiving, choose resalable or damaged for each line. Receiving restocks resalable lines once. A refund records the amount already paid back and requires collected payment. The return screen also records replacements.
 
+## Shared storefront and admin controls
+
+Use `app-select` for a short list and `app-combobox` for a searchable list. Both take `app-option` children and support Angular forms. Long lists automatically get a search box. Use `allowOther` when a free-text value is valid. Place a `FormField` around either control to provide its label, hint and errors.
+
+Use the shared button variants for action purpose, including success for approval and danger for destructive actions. Place `app-form-actions` after the form or detail content. Mark the main action with `actionPrimary` when it is not a submit button, and use `actionDanger` to separate a destructive action. The primary action stacks first on phones.
+
+In Admin Settings, set the product defaults for low stock, returns and warranty. Leaving an override blank in the product editor uses the current defaults. The GST toggle determines whether GST rate and HSN are shown and checked at publication. Existing import and export columns remain available. Risk controls and policy texts are under **Advanced**. Barcode, dimensions and the ISI image are under **More details** in the product editor.
+
+## Delivery addresses and postal data
+
+Checkout and **Saved addresses** use a pincode-first editor. Choose a post office as the locality, or choose **Other** and type it. You can also select a state and then a district and city. The server checks that the pincode belongs to the selected state and still applies the store's delivery rules. The landmark is optional. Admins can correct an order's address before packing. The correction rechecks delivery and COD risk, refreshes the tax breakup where applicable, and records an audit entry. The order total stays fixed.
+
+The bundled file at `server/data/pincodes.json` is generated from the Department of Posts, Ministry of Communications, Government of India [All India Pincode Directory](https://data.gov.in/catalog/all-india-pincode-directory-through-webservice), under the [Government Open Data License – India](https://data.gov.in/Godl). The checked-in data comes from the [31 May 2019 OGD CSV download](https://www.data.gov.in/sites/default/files/dataurl31052019/Pincode_30052019.csv) with SHA-256 `e2fc773ebc697bb5aa96b76b6a38a2289d450e896769550259df89a2afe54c90`. The converter normalizes historical state names and tags the Leh and Kargil records in the 194 postal series as Ladakh. It uses a source city or taluk where available. Otherwise it offers the district name as an editable city default, with Delhi used for its districts. The browser loads the file when an address form opens.
+
+To refresh the bundle, download the official CSV and run `npm run build:pincodes -- <path-to-csv>` from `server`. Ship the resulting JSON with the server. It is served at `/api/locations/pincodes.json` through the storefront proxy.
+
+For existing orders and saved addresses, run `npm run migrate:addresses` from `server` for a dry run. Review the counts and run `npm run migrate:addresses -- --apply` against the intended database to write the changes. The script keeps unparseable street lines together as one readable line, and a saved address can be completed in the editor. Rerunning the script skips migrated entries. If a record changes during a run, it is counted as a conflict and can be retried. Historical addresses are readable before and after the migration.
+
+## Set up buyer sign-in
+
+The header, checkout, wishlist, and Sign up link open **Sign in or create account**. Buyers can use an email code and, when enabled, Google. New buyers enter a name, Indian mobile number, and accept the store terms. Email sign-in also works for existing buyer records. The account privacy page lets buyers confirm closure with an email code or with their linked Google account when Google is enabled.
+
+### Email code delivery
+
+Create a dedicated Resend Free account or team for Apaar Garage. Its HTTPS API sends buyer codes and order mail. Other applications and mail sent from the provider dashboard also use the account quota.
+
+1. Add your sending domain in Resend. Publish the SPF and DKIM records shown for that domain, then verify it in Resend. Maintain one DMARC TXT policy at `_dmarc` for your domain and verify alignment with the address customers see. [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction)
+2. In the sending domain’s **Configuration** panel, turn off both **Open tracking** and **Click tracking**. To apply and verify the same settings through the API, run `npm run configure:resend` from `server/` with `RESEND_DOMAIN_ID`, `EMAIL_FROM`, and a temporary full-access `RESEND_SETUP_API_KEY`. Revoke the setup key when done. [Resend domain tracking API](https://resend.com/docs/api-reference/domains/update-domain)
+3. Set `EMAIL_PROVIDER=resend`, a domain-scoped sending-only `RESEND_API_KEY`, `EMAIL_FROM` on the verified domain, `EMAIL_SUPPORT_EMAIL` to your support inbox and `EMAIL_SITE_URL` to the public HTTPS storefront origin without a trailing slash. Set `EMAIL_OTP_ENABLED=false` or `ORDER_EMAIL_ENABLED=false` to disable an individual channel. [Resend API key setup](https://resend.com/docs/dashboard/api-keys/introduction)
+4. Verify a received code and order email in your inbox. Check the raw message for the store-hosted logo, plain Apaar Garage support line, and absence of tracking pixels, rewritten links and provider footers. The newsletter retains its own consent text and signed one-click unsubscribe flow. Transactional codes have no unsubscribe link.
+
+**Backup provider.** Implement `EmailProvider` in `server/src/services/email-providers.js` and wire its factory to the `backup` slot. Add its HTTPS credential settings and published free-tier limits to `server/src/config/email.js` and the quota checks, and document its tracking-off configuration. Verify its sending domain and received HTML before selecting `EMAIL_PROVIDER=backup`. Keep the same MongoDB database during the switch to preserve the shared store counter.
+
+**Local development.** The server prints codes in the console and keeps the latest 100 messages in memory until restart. Sign in as the local owner and open `/api/admin/overview/mail-inbox` on the storefront or `/admin/overview/mail-inbox` on the API. Local messages use no provider quota.
+
+**Daily limits.** `EMAIL_DAILY_LIMIT` defaults to 100 and can be lowered. The shared counter resets at midnight IST. The admin dashboard warns at 80%. At the cap, new codes are paused and routine order mail is skipped. The dialog offers Google when enabled. The order worker processes receipts first and gives a pending receipt the last daily slot. If the cap has already been reached, receipts wait for capacity. A single receipt covers order placement and confirmation. The other order emails cover shipment, delivery and cancellation. The app also guards against Resend’s free-tier caps of 100 in a rolling 24 hours and 3,000 in a rolling 31 days. [Resend Free plan](https://resend.com/pricing)
+
+A code expires after 10 minutes and works once in the browser that requested it. While a code is active, another request shows its cooldown and sends no additional mail. Request limits are three per email per rolling 15 minutes and ten per IP per rolling hour. Five wrong attempts lock the code. Verification is capped at 25 attempts per email and 100 per IP per rolling hour. IPv6 limits apply to a subnet. Behind a trusted loopback proxy, configure `ADMIN_TRUST_LOOPBACK_PROXY` so these limits use the customer’s IP. Sign-in and closure share the request budgets, with separate verification purposes. SMS and WhatsApp delivery are disabled.
+
+**Remember this device** provides a 60-day session that extends with use. Leaving it unchecked uses a browser-session cookie with an eight-hour server lifetime. Signing out revokes the current device session. Deleting the account revokes every device session. Buyers with a pre-update session sign in again once.
+
+### Optional Google sign-in
+
+1. In Google Cloud, open **Google Auth Platform → Clients**. Configure the consent screen if prompted, then create a **Web application** OAuth client. Add each exact storefront origin under **Authorized JavaScript origins**, including the development origin if used. [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+2. Set `GOOGLE_LOGIN_ENABLED=true` and `GOOGLE_CLIENT_ID` to the public web client ID in `server/.env`, then restart the API. The nonce challenge supplies the public ID to the browser. The setup uses the authorization JavaScript callback and needs no client secret.
+3. If your hosting layer sets Content Security Policy, allow Google Identity Services using Google's published settings. For deployments using Google popups without FedCM, use `same-origin-allow-popups` for Cross-Origin-Opener-Policy. [Google identity setup and browser policy](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+
+Google sign-in identifies the buyer by Google’s account ID. Gmail and Google Workspace addresses can link directly when Google verifies the email. For other email providers, an existing account requires a fresh email code before linking. If an inbox owner signs in with email to an older account linked to an unproven third-party Google address, that association is cleared and can be linked again with both proofs. [Google's email verification guidance](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+
+When the flag is off or the ID is missing, the dialog hides Google and email codes remain available. If the flag is omitted, an existing client ID keeps Google sign-in enabled. The production launch check requires a client ID when Google is enabled. Admin login continues to use its password and two-factor authentication.
+
+Browsing, search, and the guest cart stay public. Sign in to check out, place an order, view orders or tracking, request returns, use reviews, or manage saved addresses. The guest cart merges on sign-in. Customers can ask customer care about older guest orders through the public contact and grievance form.
+
 ## Create the first administrator
 
 From an interactive terminal in `server`, run `npm.cmd run create-admin` on Windows or `npm run create-admin` on macOS or Linux. Use the target database’s `MONGODB_URI`. Enter the email and type the new password twice. The password is hidden and must be at least 12 characters and at most 72 UTF-8 bytes. If the email already belongs to an account, the command updates its access and password and requires a fresh sign-in. Once an owner exists, use `npm run create-admin -- --owner` or `npm run create-admin -- --staff` to specify access explicitly.
@@ -76,9 +129,9 @@ Run these commands from `server` against the intended database. On Windows, subs
 
 | Capability | Owner | Staff |
 | --- | --- | --- |
-| Dashboard | View | View |
+| Dashboard | View operations and financial widgets | View operations |
 | Orders, returns, and support | Work on records and view full contact details | Work on records, view masked lists, and open individual orders and tickets |
-| Products | View, edit, import, export, and see cost price | View with cost price omitted |
+| Products | View, edit, import, export, see cost price, delete, restore, and purge | View with cost price omitted |
 | Store settings and launch readiness | View and edit | View |
 | Customer directory and CSV | View and export | — |
 | Orders CSV and newsletter CSV | Export | — |
@@ -89,11 +142,24 @@ Run these commands from `server` against the intended database. On Windows, subs
 
 Staff can search by a complete phone number or email they already have. Partial phone and email searches are available to owners. Full contact disclosures in admin detail views, packing slips, owner lists, and exports create a `privacy.contact_viewed` audit entry with the actor, record or list reference, and field names. The entry omits the contact values.
 
+## Use the admin dashboard
+
+The dashboard opens on the last 30 days. Choose Today, Last 7, Last 30, Last 90, or a custom range of up to 366 days. Dates and the weekday and hour chart use India Standard Time. Comparisons use the immediately preceding window of the same length. If today is selected or included, the previous window ends at the same time of day.
+
+- Collected sales are gross order totals before refunds, grouped by order date. Average order value divides collected sales by the count of collected orders. COD to collect is the outstanding amount on delivered COD orders from the selected period. The dashboard API returns these values only with the owner-only `dashboard.finance` permission.
+- Orders are grouped by the date they were placed. Status and confirmation reflect their current state. The funnel shows how many of those orders ever reached each stage. Return rate counts orders with at least one return request. Refused parcel rate divides refused parcels by shipped orders. The return trend counts requests by the date the requests opened.
+- Category share and top products use ordered units and exclude cancellations. New orders retain the category at purchase. Older orders use the current catalog category where available. Low stock uses the stock ledger to estimate inventory at each period end for the currently published catalog, applying current stock thresholds.
+- Press Ctrl+K or Command+K to jump to an allowed section, open an order by number, or find a product by name or SKU. The bell refreshes while the page is visible and shows recent orders and tickets within 48 hours of a deadline. Opening it marks the displayed alerts as read for the current workspace session. The sidebar and density controls remember their preferences in the browser.
+
 ## Manage products in the admin panel
+
+Owners can delete a product from the inventory list or editor by typing its exact SKU. **Delete selected** requires a confirmation for every product and moves the whole selection together. Products with order, return, or sale history stay in inventory and can be archived. Assign a SKU to an eligible draft before deleting it.
+
+**Products → Trash** keeps deleted products for 30 days. Restore returns the previous status where it still meets publication requirements. A listing that can no longer be published returns hidden. Deletion removes the product from carts and wishlists, and Restore leaves those entries removed. Owners can also permanently delete a product from Trash by confirming its SKU again. The API checks for expired Trash at startup and hourly, records deletion and restoration in the audit log, and retries unused upload cleanup. Shared uploads remain while a product references them.
 
 1. Sign in at `/admin/login`, open **Products**, and choose **Create product**.
 2. Fill the listing details, compliance declarations, and RC specifications where applicable. The **Missing before publishing** checklist updates as you edit and uses the same compliance rules as the API. Use **Save draft** with the required fields marked by an asterisk. Select **Publish** after filling in the additional compliance fields. A failed save focuses the error summary. Each link moves focus to the relevant field. Add optional tags one per line. The SEO title and description override storefront page and share metadata when provided. If your session expires, sign in again as the same admin in the same tab to recover the draft. Refreshing the page discards the in-memory draft.
-3. Upload JPG, PNG, or WebP photos up to 5 MB each. Add meaningful alt text, then use **Set primary**, **Up**, or **Down** for the order used by the storefront. Upload a self-contained GLB up to 10 MB and use **Preview model** to check it. Models over 5 MB show a size warning.
+3. Drop or choose up to eight JPG, PNG, or WebP photos, each up to 5 MB. Each file shows its own progress or error. Uploads are converted to WebP at sizes suited to the original. Add meaningful alt text, then use **Set primary**, **Up**, or **Down** to arrange the gallery. The first photo appears on product cards. Use **Delete image** and save to remove a photo. Listings with no photos display a placeholder. Upload a self-contained GLB up to 10 MB and use **Preview model** to check it. Models over 5 MB show a size warning.
 4. Save the product. On an existing listing, use **Stock adjustment** to enter a signed whole-unit change and a reason. Use **Duplicate** in the table to create a draft with zero stock and a new product URL. Assign it a new SKU and barcode before publication as applicable.
 5. Select rows to publish or hide them together. If a listing fails the publication check, the bulk publish leaves the selection unchanged and shows the issues.
 
@@ -173,4 +239,4 @@ The original 1254 px artwork lives at `design/apaar_garage_rc_racing_logo.png`. 
 
 Replace the master PNG in `design/` with a transparent export. If the brand mark changes, update `design/wheel.svg` too. With server dependencies installed, run `node design/build-brand-assets.mjs` from the repository root. If the horizontal proportions change, update the generator's target dimensions and the width and height in `client/src/app/ui/brand-logo.ts` together. Run `npm --prefix client run test:brand` to check asset budgets and metadata links.
 
-Set `ORDER_EMAIL_SITE_URL` in the server environment to the public HTTPS storefront origin to include the hosted PNG in emails. The name also appears as text in email clients that block images. Keep the logo URL reachable from outside the store session.
+Set `EMAIL_SITE_URL` in the server environment to the public HTTPS storefront origin to include the hosted PNG in emails. The name also appears as text in email clients that block images. Keep the logo URL reachable from outside the store session.

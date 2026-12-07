@@ -49,6 +49,7 @@ export const numericFields = new Set([
 export const booleanFields = new Set([
   'featured',
   'placeholder',
+  'imported',
   'bisCertified',
   'hasLithiumBattery',
   'batteryIncluded',

@@ -170,9 +170,6 @@
             (input)="signupInvalid.set(false)"
             required
           />
-          <button appMagnetic class="primary-button" type="submit" [disabled]="signupPending()">
-            {{ signupPending() ? 'Signing up…' : 'Sign up' }}
-          </button>
         </div>
         <label class="newsletter-consent" for="newsletter-consent">
           <input #newsletterConsent id="newsletter-consent" type="checkbox" required
@@ -189,6 +186,9 @@
             {{ status.text }}
           </p>
         }
+        <app-form-actions><button actionPrimary appMagnetic class="primary-button" type="submit" [disabled]="signupPending()">
+            {{ signupPending() ? 'Signing up…' : 'Sign up' }}
+          </button></app-form-actions>
       </form>
     </div>
   </section>

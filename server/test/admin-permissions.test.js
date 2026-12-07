@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { signInBuyer } from './google-fixture.js';
 import { test } from 'node:test';
 import { parse } from 'csv-parse/sync';
 import { seedProducts } from '../scripts/products.js';
@@ -24,7 +25,7 @@ test('admin permissions and contact disclosures', async (t) => {
   assert.ok(!session.permissions.includes('orders.export'));
 
   const buyer = shopper(origin);
-  await buyer('/auth/register', post(credentials, 201));
+  await signInBuyer(buyer, credentials);
   await buyer('/cart/items', post({ slug: product.slug, quantity: 1 }));
   const { value: { orderNumber } } = await buyer('/orders', post({ acceptPolicies: true, address }, 201));
   const { value: { ticketNumber } } = await buyer('/support', post({
@@ -103,7 +104,7 @@ test('admin permissions and contact disclosures', async (t) => {
     assert.equal(order.value.address.phone, address.phone);
     assert.equal(order.headers.get('cache-control'), 'no-store');
     assert.equal((await staff(ticketPath)).value.email, email);
-    assert.equal((await staff(orderPath + '/packing-slip')).value.address.addressLine1, address.addressLine1);
+    assert.equal((await staff(orderPath + '/packing-slip')).value.address.street, address.street);
     await staff(ticketPath, { method: 'PATCH', body: { reply: 'Acknowledged' } });
     await staff(orderPath + '/notes', post({ note: 'Verified' }, 201));
     for (const [path, expected] of [
@@ -122,6 +123,6 @@ test('admin permissions and contact disclosures', async (t) => {
     }
     assert.equal(audit.filter((entry) => entry.target === ticketNumber).length, 2);
     const encoded = JSON.stringify(audit);
-    for (const value of [address.phone, address.addressLine1, email]) assert.ok(!encoded.includes(value));
+    for (const value of [address.phone, address.street, email]) assert.ok(!encoded.includes(value));
   });
 });

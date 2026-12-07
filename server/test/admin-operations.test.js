@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { signInBuyer } from './google-fixture.js';
 import { test } from 'node:test';
 import { parse } from 'csv-parse/sync';
 import { seedProducts } from '../scripts/products.js';
@@ -19,7 +20,7 @@ test('admin return, support, customer, coupon and contact operations', async (t)
   const admin = await makeAdmin(origin);
   const customer = shopper(origin);
   const visitor = shopper(origin);
-  await customer('/auth/register', post(credentials, 201));
+  await signInBuyer(customer, credentials);
   const coupon = { code: 'ADMINTEST', percent: 10, totalLimit: 5, perCustomerLimit: 1, active: true };
   let orderNumber;
   let totalPaise;

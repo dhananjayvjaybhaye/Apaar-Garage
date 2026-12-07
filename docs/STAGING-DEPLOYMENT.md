@@ -1,0 +1,26 @@
+# Free staging deployment
+
+The service runs on Render's HTTPS `onrender.com` address. Express serves Angular and `/api` on the same origin, so the browser uses first-party cookies. Staging shows a test-store banner, sends `X-Robots-Tag: noindex, nofollow`, and blocks crawlers in `/robots.txt`. The address is public. Keep staging data synthetic and use a distinct database and Cloudinary environment. Online payments and email delivery are disabled by the server in staging, including if live credentials are accidentally added.
+
+## 1. Set up MongoDB Atlas
+
+1. Create a separate Atlas project and a Free cluster. In **Database Access**, add a password-authenticated database user. Under **Specific Privileges**, grant `readWrite` on `apaar_garage_staging` and leave the collection blank to cover that database. Restrict access to the staging cluster when the option is available. Use a long, unique password. [Atlas database users](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/)
+2. In **Connect → Drivers**, copy the connection string, URL-encode any special characters in the password, and set the path before the query string to `/apaar_garage_staging`. Save it for Render as `MONGODB_URI`.
+3. Add the Render outbound CIDR ranges to the Atlas **Network Access → IP Access List**. In the Render service, open **Connect → Outbound** to find them. If Atlas is still blocking connections on the first deploy, add the ranges and redeploy. Add your current public IP temporarily if you bootstrap from your workstation. [Render outbound addresses](https://render.com/docs/outbound-ip-addresses) · [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
+
+## 2. Configure Cloudinary and Render
+
+1. Create a Cloudinary Free account or use a dedicated staging product environment. Copy the cloud name, API key and API secret to the three `CLOUDINARY_*` variables in Render. Keep the API secret server-side.
+2. In Render, create a **Blueprint** from the repository and select the branch containing `render.yaml` once it is available remotely. The Blueprint builds the Angular production bundle, installs server runtime dependencies, and runs Express on `0.0.0.0:$PORT`. It trusts one managed ingress hop. Keep that setting specific to this hosting setup. `/health` returns a small JSON response once the service is listening. Use **Manual Deploy** for later updates. [Render web services](https://render.com/docs/web-services) · [Blueprint reference](https://render.com/docs/blueprint-spec)
+3. Fill in `MONGODB_URI`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` and the Web application `GOOGLE_CLIENT_ID`. Render generates `JWT_SECRET` and supplies `RENDER_EXTERNAL_URL`, which is accepted as the staging origin. If using another host, configure the exact public origin in `CORS_ORIGINS`. No mail provider or payment credentials are needed.
+4. Deploy. Free Render web services sleep after 15 minutes without inbound traffic, so the first visit after idle can take a while. The app uploads images to Cloudinary because the service filesystem is temporary. [Render Free limits](https://render.com/docs/free)
+
+Cloudinary Free includes **25 credits** shared across storage, delivery bandwidth and transformations. One credit equates to 1 GB of storage, 1 GB of image bandwidth, or 1,000 transformations. The app generates its WebP sizes locally before uploading, but every stored variant counts toward storage and its delivery uses bandwidth. Review usage under Cloudinary's billing dashboard. [Free plan](https://cloudinary.com/pricing) · [Credit accounting](https://cloudinary.com/documentation/billing_and_plans)
+
+## 3. Set up Google and bootstrap test data
+
+1. In Google Auth Platform, create a separate **Web application** OAuth client for staging. Under **Authorized JavaScript origins**, add your exact Render address, for example `https://apaar-garage-staging.onrender.com`, with no path or trailing slash. Save it and set the public client ID in Render as `GOOGLE_CLIENT_ID`. The app uses the JavaScript credential callback and does not require a client secret or redirect URI. [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+2. From the local `server/` directory, set `MONGODB_URI` in the terminal to the **staging** connection string. Run `npm run create-admin -- --owner` and use a dedicated staging owner account. Run `npm run seed` against the same staging database for demo stock. Verify the database name before either command, then clear the URI and remove your temporary Atlas IP entry. Sign in at `/admin/login` and finish the authenticator setup.
+3. Open the storefront and confirm the banner. Check `/health` and `/robots.txt`. Open **Sign in**, continue with Google, complete a test buyer profile, add a demo product, and place a COD order with test contact and address details. Inspect the order in **Admin → Orders**, then upload an image in **Admin → Products** and confirm the returned URL uses Cloudinary. A staging COD order is a test record. Do not dispatch it.
+
+Keep production on its existing environment and database. Outside staging, `SERVE_STOREFRONT=true` is an opt-in for combined hosting. `EMAIL_OTP_ENABLED=false` disables buyer email codes independently where Google-only sign-in is wanted.

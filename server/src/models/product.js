@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { productImageLimit } from '../config/admin-panel.js';
 import { productMetadataLimits as metadata } from '../config/product-metadata.js';
 import { productBusinessFields } from './product-business-fields.js';
 import { publicationIssues, validRupeeAmount } from '../utils/product-compliance.js';
@@ -39,8 +40,10 @@ const productSchema = new mongoose.Schema({
   images: {
     type: [String],
     required: true,
-    validate: (images) => images.length > 0 && images.every((image) => image.trim()),
+    validate: (images) => images.length <= productImageLimit && images.every((image) => image.trim()),
   },
+  trashedAt: Date,
+  referenceVersion: { type: Number, select: false },
   imageAlts: { type: [String], default: undefined },
   ratingCount: { type: Number, default: 0, min: 0 },
   ratingTotal: { type: Number, default: 0, min: 0 },
@@ -79,6 +82,8 @@ productSchema.pre('validate', function () {
   }
 });
 
+productSchema.index({ trashedAt: 1 });
+productSchema.index({ images: 1 });
 productSchema.index({ featured: -1, slug: 1 });
 productSchema.index({ category: 1, featured: -1, slug: 1 });
 

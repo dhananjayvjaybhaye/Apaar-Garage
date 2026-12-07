@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { AmbientVisible } from '../motion/ambient-visible';
 import { Reveal } from '../reveal';
 import { Tilt } from '../motion/tilt';
@@ -14,7 +15,7 @@ type State = { loading: boolean; order?: CustomerOrder; error?: string };
 
 @Component({
   selector: 'app-order-success',
-  imports: [AmbientVisible, Reveal, Tilt, RouterLink, OrderTotals, ShopState],
+  imports: [FormActions, AmbientVisible, Reveal, Tilt, RouterLink, OrderTotals, ShopState],
   templateUrl: './order-success.html',
   styleUrl: './order-success.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

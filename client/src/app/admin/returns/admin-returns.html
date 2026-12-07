@@ -2,10 +2,10 @@
   <header class="admin-header"><h1>Returns</h1></header>
   <app-admin-filter label="Search by order number" (applied)="list.apply($event)">
     <app-form-field #field controlId="return-status" label="Return status">
-      <select [appFieldControl]="field" name="status">
-        <option value="">All statuses</option>
-        @for (status of statuses; track status) { <option [value]="status">{{ label(status) }}</option> }
-      </select>
+      <app-select [appFieldControl]="field" name="status">
+        <app-option value="" label="All statuses" />
+        @for (status of statuses; track status) { <app-option [value]="status" [label]="(label(status))" /> }
+      </app-select>
     </app-form-field>
   </app-admin-filter>
   @if (list.resource.isLoading()) { <p role="status">Loading returns…</p> }

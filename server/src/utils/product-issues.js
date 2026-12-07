@@ -1,7 +1,7 @@
 import { publicationIssues } from './product-compliance.js';
 
-export function productIssues(candidate, validationIssues) {
-  const issues = new Map(publicationIssues(candidate ?? {}).map((issue) => [issue.field, issue]));
+export function productIssues(candidate, validationIssues, gstRegistered) {
+  const issues = new Map(publicationIssues(candidate ?? {}, gstRegistered).map((issue) => [issue.field, issue]));
   for (const { path, message, code } of validationIssues) {
     const field = path.join('.');
     if (issues.has(field)) continue;

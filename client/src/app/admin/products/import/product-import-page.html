@@ -10,10 +10,10 @@
     <h2 id="product-sheet-heading">Template and export</h2>
     <div class="admin-tools">
       <app-form-field #formatField controlId="product-sheet-format" label="File format">
-        <select #format [appFieldControl]="formatField">
-          <option value="csv">CSV</option>
-          <option value="xlsx">XLSX</option>
-        </select>
+        <app-select #format [appFieldControl]="formatField">
+          <app-option value="csv" label="CSV" />
+          <app-option value="xlsx" label="XLSX" />
+        </app-select>
       </app-form-field>
       <label class="cost-option"
         ><input #cost type="checkbox" /> Include cost price in export</label
@@ -79,13 +79,13 @@
           />
         </app-form-field>
         <app-form-field #modeField controlId="product-import-mode" label="Import mode">
-          <select #modeInput [appFieldControl]="modeField" (change)="selectMode(modeInput.value)">
-            <option value="create">Create only</option>
-            <option value="upsert">Create and update by SKU</option>
-          </select>
+          <app-select #modeInput [appFieldControl]="modeField" (change)="selectMode(modeInput.value)">
+            <app-option value="create" label="Create only" />
+            <app-option value="upsert" label="Create and update by SKU" />
+          </app-select>
         </app-form-field>
       </div>
-      <button class="primary-button" type="submit">Preview import</button>
+      <app-form-actions><button actionPrimary class="primary-button" type="submit">Preview import</button></app-form-actions>
     </fieldset>
   </form>
   @if (busy()) {

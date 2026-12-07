@@ -2,10 +2,15 @@
   <header class="admin-header">
     <h1>Products</h1>
     <div class="admin-tools">
+      @if (canDelete()) { <a class="secondary-button" routerLink="/admin/products/trash">Trash</a> }
       @if (canImport()) { <a class="secondary-button" routerLink="/admin/product-import">Import and export</a> }
       @if (canWrite()) { <a class="primary-button" [routerLink]="['/admin/products/new']">Create product</a> }
     </div>
   </header>
+
+  @if (deletion().length) {
+    <app-product-delete-dialog [targets]="deletion()" (dismissed)="deletion.set([])" (changed)="deletionChanged()" />
+  }
 
   @if (duplicateSource(); as source) {
     <section class="admin-box selection-tools" aria-labelledby="duplicate-title">
@@ -25,55 +30,55 @@
           (input)="editFilter('q', search.value)" maxlength="120" placeholder="Name, SKU, brand or barcode" />
       </app-form-field>
       <app-form-field #typeField controlId="admin-filter-type" label="Type">
-        <select #type [appFieldControl]="typeField" (change)="editFilter('productType', type.value)">
-          <option value="" [selected]="!filters().productType">All types</option>
+        <app-combobox #type [appFieldControl]="typeField" (change)="editFilter('productType', type.value)">
+          <app-option value="" [selected]="!filters().productType" label="All types" />
           @for (item of types; track item.value) {
-            <option [value]="item.value" [selected]="filters().productType === item.value">{{ item.label }}</option>
+            <app-option [value]="item.value" [selected]="filters().productType === item.value" [label]="(item.label)" />
           }
-        </select>
+        </app-combobox>
       </app-form-field>
       <app-form-field #categoryField controlId="admin-filter-category" label="Category">
-        <select #category [appFieldControl]="categoryField" (change)="editFilter('category', category.value)">
-          <option value="" [selected]="!filters().category">All categories</option>
+        <app-combobox #category [appFieldControl]="categoryField" (change)="editFilter('category', category.value)">
+          <app-option value="" [selected]="!filters().category" label="All categories" />
           @for (item of categories(); track item.value) {
-            <option [value]="item.value" [selected]="filters().category === item.value">{{ item.label }}</option>
+            <app-option [value]="item.value" [selected]="filters().category === item.value" [label]="(item.label)" />
           }
-        </select>
+        </app-combobox>
       </app-form-field>
       <app-form-field #statusField controlId="admin-filter-status" label="Status">
-        <select #status [appFieldControl]="statusField" (change)="editFilter('status', status.value)">
-          <option value="" [selected]="!filters().status">All statuses</option>
+        <app-select #status [appFieldControl]="statusField" (change)="editFilter('status', status.value)">
+          <app-option value="" [selected]="!filters().status" label="All statuses" />
           @for (item of statuses; track item) {
-            <option [value]="item" [selected]="filters().status === item">{{ item | titlecase }}</option>
+            <app-option [value]="item" [selected]="filters().status === item" [label]="(item | titlecase)" />
           }
-        </select>
+        </app-select>
       </app-form-field>
       <app-form-field #stockField controlId="admin-filter-stock" label="Stock">
-        <select #stock [appFieldControl]="stockField" (change)="editFilter('stock', stock.value)">
-          <option value="" [selected]="!filters().stock">All stock levels</option>
+        <app-select #stock [appFieldControl]="stockField" (change)="editFilter('stock', stock.value)">
+          <app-option value="" [selected]="!filters().stock" label="All stock levels" />
           @for (item of stockOptions; track item.value) {
-            <option [value]="item.value" [selected]="filters().stock === item.value">{{ item.label }}</option>
+            <app-option [value]="item.value" [selected]="filters().stock === item.value" [label]="(item.label)" />
           }
-        </select>
+        </app-select>
       </app-form-field>
       <app-form-field #complianceField controlId="admin-filter-compliance" label="Compliance">
-        <select #compliance [appFieldControl]="complianceField" (change)="editFilter('compliance', compliance.value)">
-          <option value="" [selected]="!filters().compliance">All listings</option>
+        <app-select #compliance [appFieldControl]="complianceField" (change)="editFilter('compliance', compliance.value)">
+          <app-option value="" [selected]="!filters().compliance" label="All listings" />
           @for (item of complianceOptions; track item.value) {
-            <option [value]="item.value" [selected]="filters().compliance === item.value">{{ item.label }}</option>
+            <app-option [value]="item.value" [selected]="filters().compliance === item.value" [label]="(item.label)" />
           }
-        </select>
+        </app-select>
       </app-form-field>
       <app-form-field #sortField controlId="admin-filter-sort" label="Sort">
-        <select #sort [appFieldControl]="sortField" (change)="editFilter('sort', sort.value)">
+        <app-combobox #sort [appFieldControl]="sortField" (change)="editFilter('sort', sort.value)">
           
           @for (item of styles; track item.value) {
-            <option [value]="item.value" [selected]="filters().sort === item.value">{{ item.label }}</option>
+            <app-option [value]="item.value" [selected]="filters().sort === item.value" [label]="(item.label)" />
           }
-        </select>
+        </app-combobox>
       </app-form-field>
     </div>
-    <button class="secondary-button" type="submit">Apply filters</button>
+    <app-form-actions><button actionPrimary class="secondary-button" type="submit">Apply filters</button></app-form-actions>
   </form>
 
   @if (error()) {
@@ -97,6 +102,7 @@
       <span aria-live="polite">{{ selected().size }} selected · {{ result.total }} products</span>
       <button class="secondary-button" type="button" [disabled]="!selected().size || busy()" (click)="bulk('published')">Publish selected</button>
       <button class="secondary-button" type="button" [disabled]="!selected().size || busy()" (click)="bulk('hidden')">Hide selected</button>
+      @if (canDelete()) { <button class="danger-button" type="button" [disabled]="!selected().size || busy()" (click)="openBulkDelete(result.items)">Delete selected</button> }
     </div> }
     @if (!result.items.length) {
       <p>No products match these filters.</p>
@@ -121,7 +127,11 @@
               <td>{{ item.status | titlecase }}@if (item.placeholder) { <small>Placeholder</small> }</td>
               <td>{{ item.price | currency: 'INR' }}</td><td>{{ item.stock }}</td>
               <td [class.error-text]="item.issues.length">{{ item.issues.length ? item.issues.length + ' to review' : 'Complete' }}</td>
-              @if (canWrite()) { <td><button class="secondary-button" type="button" [disabled]="busy()" [attr.aria-label]="'Duplicate ' + item.name" (click)="duplicateSource.set(item)">Duplicate</button></td> }
+              @if (canWrite()) { <td><button class="secondary-button" type="button" [disabled]="busy()" [attr.aria-label]="'Duplicate ' + item.name" (click)="duplicateSource.set(item)">Duplicate</button>
+                @if (canDelete()) {
+                  <button class="danger-button" type="button" [disabled]="busy()" [attr.aria-label]="'Delete ' + item.name" (click)="deletion.set([item])">Delete</button>
+                }
+              </td> }
             </tr>
           }</tbody>
         </table>

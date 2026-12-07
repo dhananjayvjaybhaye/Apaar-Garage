@@ -7,6 +7,7 @@ export const nonnegativePaise = { type: Number, min: 0, validate: Number.isSafeI
 
 export const itemBusinessFields = {
   sku: String,
+  category: String,
   hsn: String,
   gstRatePercent: Number,
   mrpPaise: nonnegativePaise,

@@ -1,3 +1,5 @@
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
@@ -15,7 +17,7 @@ interface Subscriber {
 const endpoint = '/api/admin/newsletter';
 
 @Component({
-  imports: [DatePipe, FieldControl, FormField, AdminFilter, AdminPager],
+  imports: [AppSelect, SelectOption, DatePipe, FieldControl, FormField, AdminFilter, AdminPager],
   template: `
     <main>
       <header class="admin-header">
@@ -26,11 +28,11 @@ const endpoint = '/api/admin/newsletter';
       </header>
       <app-admin-filter label="Search by email" (applied)="list.apply($event)">
         <app-form-field #field controlId="subscriber-status" label="Subscription status">
-          <select name="status" [appFieldControl]="field">
-            <option value="subscribed">Subscribed</option>
-            <option value="unsubscribed">Unsubscribed</option>
-            <option value="all">All records</option>
-          </select>
+          <app-select name="status" [appFieldControl]="field">
+            <app-option value="subscribed" label="Subscribed" />
+            <app-option value="unsubscribed" label="Unsubscribed" />
+            <app-option value="all" label="All records" />
+          </app-select>
         </app-form-field>
       </app-admin-filter>
       @if (list.resource.isLoading()) { <p role="status">Loading subscribers…</p> }

@@ -29,4 +29,7 @@ const schema = new mongoose.Schema(
   { timestamps: true },
 );
 
+schema.index({ status: 1, acknowledgeBy: 1 });
+schema.index({ status: 1, dueAt: 1 });
+
 export const SupportRequest = mongoose.model('SupportRequest', schema);

@@ -85,7 +85,7 @@ export async function openFormBrowser(t) {
     evaluate,
     navigate: (url) => send('Page.navigate', { url }),
     async pressKey(key) {
-      const keyCode = { Tab: 9, Enter: 13 }[key];
+      const keyCode = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35 }[key];
       if (!keyCode) throw new Error('Unsupported browser test key: ' + key);
       const input = { key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...input });

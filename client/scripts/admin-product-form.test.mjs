@@ -31,12 +31,13 @@ function chooseFile(run, id, filename, content) {
 
 function measureLayout() {
   const errors = [];
-  const forms = [...document.querySelectorAll('app-admin-product-fields .form-grid')];
+  const forms = [...document.querySelectorAll('app-admin-product-fields .form-grid')]
+    .filter((grid) => grid.getClientRects().length);
   for (const grid of forms) {
     const fields = [...grid.querySelectorAll('app-form-field')];
     for (const item of fields) {
       const label = item.querySelector('label').getBoundingClientRect();
-      const control = item.querySelector('.shared-field-control');
+      const control = item.querySelector('.shared-field-control, [role="combobox"]');
       const bounds = control.getBoundingClientRect();
       const message = item.querySelector('.shared-field-messages').getBoundingClientRect();
       if (label.bottom > bounds.top || bounds.bottom > message.top)
@@ -48,7 +49,7 @@ function measureLayout() {
           Math.abs(other.getBoundingClientRect().top - item.getBoundingClientRect().top) > 1
         )
           continue;
-        const peer = other.querySelector('.shared-field-control');
+        const peer = other.querySelector('.shared-field-control, [role="combobox"]');
         const rect = peer.getBoundingClientRect();
         if (Math.abs(rect.top - bounds.top) > 1)
           errors.push(control.id + ' misaligned with ' + peer.id);
@@ -83,6 +84,12 @@ test(
     const { site } = await openAdminPreview(t);
     const browser = await openFormBrowser(t);
     const run = browser.evaluate;
+    async function choose(id, value) {
+      await run(field(id) + '.click()');
+      const option = `[...document.querySelectorAll('[role="option"]')].find(option => option.dataset.optionValue === ${JSON.stringify(value)})`;
+      await eventually('option ' + value, () => run('!!' + option));
+      await run(option + '.click()');
+    }
     await browser.resize(1440, 900);
     await browser.navigate(site + '/admin/login');
     await eventually('admin login', () => run('!!document.getElementById("admin-email")'));
@@ -97,13 +104,22 @@ test(
       run('document.title === "Create product | Apaar Garage Admin"'),
     );
     assert.deepEqual(await axeViolations(browser), [], 'axe violations before submit');
+    assert.equal(await run('!!' + field('placeholder')), false);
+    assert.equal(await run('!!' + field('gstRatePercent')), false);
+    assert.equal(await run('!!' + field('importerName')), false);
+    assert.equal(await run('!!' + field('batteryWh')), false);
+    assert.equal(await run(field('barcode') + '.closest("details").open'), false);
+    await run(field('category') + '.click()');
+    await eventually('desktop category listbox', () => run('!!document.querySelector(".cdk-overlay-pane [role=listbox]")'));
+    assert.deepEqual(await axeViolations(browser), [], 'axe violations with desktop listbox open');
+    await browser.pressKey('Escape');
     await run(click('Save draft'));
     await eventually('draft error summary focused', () =>
       run('document.activeElement?.id === "product-save-error"'),
     );
     assert.equal(await run('document.querySelectorAll("[data-group-error]").length'), 0);
     assert.equal(await run(field('mrp') + '.getAttribute("aria-invalid")'), null);
-    await run(write('productType', 'rc', 'change'));
+    await choose('productType', 'rc');
     await run(write('ageGradeMin', '10'));
     await run(click('Publish'));
     await eventually('published groups', () =>
@@ -137,8 +153,17 @@ test(
       );
     }
     assert.deepEqual(await axeViolations(browser), [], 'axe violations after invalid publish');
+    assert.equal(await run(`(() => {
+      const primary = document.querySelector('.product-action-bar .actions-primary').getBoundingClientRect();
+      const secondary = document.querySelector('.product-action-bar .actions-secondary').getBoundingClientRect();
+      return primary.y < secondary.y && Math.abs(primary.width - secondary.width) < 1;
+    })()`), true, 'mobile actions are full width with the primary action first');
+    await run(field('productType') + '.click()');
+    await eventually('mobile sheet', () => run('!!document.querySelector(".cdk-overlay-pane [aria-modal=true]")'));
+    assert.deepEqual(await axeViolations(browser), [], 'axe violations with mobile bottom sheet open');
+    await browser.pressKey('Escape');
 
-    await run(write('productType', 'diecast', 'change'));
+    await choose('productType', 'diecast');
     for (const [id, value] of Object.entries({
       name: 'Browser draft',
       slug: 'browser-form-draft',

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seedProducts } from '../../server/scripts/products.js';
 import { createOrPromoteAdministrator } from '../../server/src/services/admin-bootstrap.js';
-import { address, shopper } from '../../server/test/store-fixture.js';
+import { address, makeBuyer } from '../../server/test/store-fixture.js';
 import { openAdminPreview } from './admin-preview.mjs';
 import { eventually, openFormBrowser } from './form-browser.mjs';
 
@@ -14,7 +14,7 @@ const post = (body, status = 200) => ({ method: 'POST', body, status });
 
 test('Orders and Settings are reachable and support the admin workflows', { timeout: 110_000 }, async (t) => {
   const { site, api } = await openAdminPreview(t, { COD_CONFIRM_ABOVE: '1' });
-  const buyer = shopper(api);
+  const buyer = await makeBuyer(api);
   await buyer('/cart/items', post({ slug: seedProducts[0].slug, quantity: 1 }));
   const { value: order } = await buyer('/orders', post({ acceptPolicies: true, address }, 201));
   await createOrPromoteAdministrator('staff@example.test', 'sample-password', 'staff');
@@ -59,6 +59,14 @@ test('Orders and Settings are reachable and support the admin workflows', { time
   assert.equal(await run(`getComputedStyle(document.querySelector('.admin-table-wrap')).display`), 'none');
   await run(`document.querySelector('.order-cards a').click()`);
   await waitFor('risk warning', text('Confirm the order with the customer before packing.'));
+  await click('Edit shipping address');
+  await waitFor('postal address selector', '!!' + field('admin-shipping-state'));
+  await run(field('admin-shipping-state') + '.click()');
+  await waitFor('postal address choices', 'document.querySelectorAll("[role=option]").length > 2');
+  await browser.pressKey('Escape');
+  await set('admin-shipping-landmark', 'Near the library');
+  await click('Save address');
+  await waitFor('edited address', text('Landmark: Near the library'));
   await click('Confirm order');
   await waitFor('order confirmed', text('Order updated.'));
   assert.equal(await run('!!' + button('Pack')), false);

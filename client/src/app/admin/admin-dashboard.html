@@ -1,81 +1,164 @@
-<main>
-  <header class="admin-header">
-    <h1>Dashboard</h1>
-    <div class="admin-tools">
-      @if (!setup() && !sessions.session()?.twoFactorEnabled) {
-        <button type="button" class="secondary-button" (click)="setup.set(true)">Set up two-factor authentication</button>
-      }
-      <button type="button" class="secondary-button" [disabled]="loading()" (click)="refresh()">Refresh</button>
+<main class="control-dashboard">
+  <header class="admin-header dashboard-heading">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="muted">Order, inventory and support activity in India Standard Time.</p>
+    </div>
+    <div class="dashboard-controls">
+      <app-form-field #periodField controlId="dashboard-period" label="Date range">
+        <app-select #period [appFieldControl]="periodField" [value]="range()" (change)="chooseRange(period.value)">
+          @for (option of ranges; track option.key) {
+            <app-option [value]="option.key" [label]="option.label" />
+          }
+        </app-select>
+      </app-form-field>
+      <button type="button" class="secondary-button" [disabled]="loading()" (click)="refresh()">
+        <app-admin-icon name="refresh" /> Refresh
+      </button>
     </div>
   </header>
-  @if (setup()) {
-    <app-admin-totp-setup (completed)="setup.set(false); refresh()" />
+
+  @if (range() === 'custom') {
+    <form class="admin-box dashboard-custom" (submit)="applyCustom($event)" novalidate>
+      <app-form-field #fromField controlId="dashboard-from" label="Start date" [required]="true">
+        <input #first [appFieldControl]="fromField" type="date" [value]="from()" [max]="endLimit" (input)="from.set(first.value)" />
+      </app-form-field>
+      <app-form-field #toField controlId="dashboard-to" label="End date" [required]="true">
+        <input #last [appFieldControl]="toField" type="date" [value]="to()" [min]="from()" [max]="endLimit" (input)="to.set(last.value)" />
+      </app-form-field>
+      <button type="submit" class="primary-button">Apply dates</button>
+      @if (rangeError()) { <p class="error-text" role="alert">{{ rangeError() }}</p> }
+    </form>
   }
+  @if (!setup() && !sessions.session()?.twoFactorEnabled) {
+    <div class="dashboard-security">
+      <button type="button" class="secondary-button" (click)="setup.set(true)">Set up two-factor authentication</button>
+    </div>
+  }
+  @if (setup()) { <app-admin-totp-setup (completed)="setup.set(false); refresh()" /> }
+
   @if (loading()) {
-    <p role="status">Loading dashboard…</p>
-    <div class="skeleton dashboard-skeleton" aria-hidden="true"></div>
+    <p class="visually-hidden" role="status">Loading dashboard…</p>
+    <div class="dashboard-kpis" aria-hidden="true">
+      @for (card of visibleCards(); track card.key) { <div class="admin-box skeleton dashboard-skeleton"></div> }
+    </div>
+    <div class="dashboard-grid" aria-hidden="true">
+      <div class="admin-box skeleton dashboard-chart-skeleton"></div>
+      <div class="admin-box skeleton dashboard-chart-skeleton"></div>
+    </div>
   } @else if (error()) {
     <p role="alert" class="error-text">{{ error() }}</p>
     <button type="button" class="secondary-button" (click)="refresh()">Retry</button>
   } @else if (metrics(); as data) {
+    @if (data.emailQuota; as quota) {
+      @if (quota.warning) {
+        <p class="admin-notice" role="status">
+          <strong>{{ quota.blocked ? 'Daily email limit reached' : 'Daily email usage is at least 80%' }}</strong>
+          {{ quota.sent }} of {{ quota.limit }} emails sent.
+          @if (quota.held) { {{ quota.held }} additional sends count toward the limit. }
+          @if (quota.blocked) { New codes and routine order emails are paused. }
+          Resets at {{ quota.resetAt | date: 'd MMM, HH:mm' : '+0530' }} IST.
+        </p>
+      }
+    }
     @if (data.ownerWarning; as warning) {
       <p class="admin-notice" role="alert">{{ warning.replaceAll('`', '') }}</p>
     }
-    <div class="dashboard-cards">
-      @for (card of cards; track card.key) {
-        <article class="admin-box">
-          <h2>{{ card.label }}</h2><strong>{{ data.counts[card.key] }}</strong>
-          @if (card.key === 'lowStock' || card.key === 'soldOut') {
-            <a routerLink="/admin/products" [queryParams]="{ stock: card.key === 'lowStock' ? 'low' : 'out', status: 'published' }">View products</a>
-          }
-        </article>
-      }
-    </div>
-    <div class="dashboard-grid">
-      <section class="admin-box" aria-labelledby="sales-title">
-        <h2 id="sales-title">30-day sales</h2>
-        <p class="muted">Collected order totals by order date in IST, before refunds.</p>
-        <div class="sales-chart" aria-hidden="true">
-          @for (day of data.sales; track day.date) {
-            <div class="sales-bar" [class.zero-sales]="day.totalPaise === 0" [style.height.%]="100 * day.totalPaise / maxSales()" [title]="day.date + ' · ' + (day.totalPaise / paise | currency: 'INR')"></div>
+
+    @if (data.analytics; as analytics) {
+      <section class="dashboard-kpi-section" aria-labelledby="overview-title">
+        <header class="dashboard-section-heading">
+          <h2 id="overview-title">Overview</h2>
+          <p class="muted">
+            {{ analytics.period.from | date: 'd MMM y' : 'UTC' }} – {{ analytics.period.to | date: 'd MMM y' : 'UTC' }}
+            · Compared with {{ analytics.period.previousFrom | date: 'd MMM y' : 'UTC' }} – {{ analytics.period.previousTo | date: 'd MMM y' : 'UTC' }}
+          </p>
+        </header>
+        <div class="dashboard-kpis">
+          @for (card of indicators(); track card.key) {
+            <article class="admin-box dashboard-kpi" [class.metric-risk]="card.key === 'returnRate' || card.key === 'refusedRate'">
+              <div class="metric-heading"><h3>{{ card.label }}</h3><app-admin-icon [name]="card.icon" /></div>
+              <strong class="metric-value"><app-admin-counter [value]="card.metric.current" [kind]="card.format" /></strong>
+              @if (card.spark; as spark) {
+                @defer (on viewport) { <app-admin-chart [options]="spark" [small]="true" /> }
+                @placeholder { <div class="dashboard-spark-placeholder" aria-hidden="true"></div> }
+              }
+              <div class="metric-context">
+                <span class="metric-delta" [class.metric-changed]="card.metric.current !== card.metric.previous">
+                  {{ delta(card.metric, card.format) }}
+                </span>
+                <small>Prior {{ display(card.metric.previous, card.format) }}</small>
+              </div>
+            </article>
           }
         </div>
-        <div class="chart-range"><span>{{ data.sales[0].date | date: 'MMM d' : 'UTC' }}</span><span>{{ data.sales[data.sales.length - 1].date | date: 'MMM d' : 'UTC' }}</span></div>
-        <details><summary>View daily sales data</summary>
-          <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Date</th><th scope="col">Collected</th></tr></thead>
-          <tbody>@for (day of data.sales; track day.date) { <tr><td>{{ day.date }}</td><td>{{ day.totalPaise / paise | currency: 'INR' }}</td></tr> }</tbody></table></div>
-        </details>
       </section>
-      <section class="admin-box" aria-labelledby="sellers-title">
-        <h2 id="sellers-title">Top sellers</h2>
-        @if (!data.topSellers.length) { <p>No collected sales in this period.</p> }
+
+      <section class="dashboard-analytics" aria-labelledby="analytics-title">
+        <header class="dashboard-section-heading"><h2 id="analytics-title">Trends and breakdowns</h2></header>
+        <div class="dashboard-grid">
+          @for (chart of charts(); track chart.id) {
+            <article class="admin-box dashboard-panel" [class.chart-wide]="chart.id === 'sales' || chart.id === 'heat'">
+              <h3>{{ chart.title }}</h3><p class="muted">{{ chart.help }}</p>
+              @if (chart.hasData) {
+                @defer (on viewport) { <app-admin-chart [options]="chart.options" /> }
+                @placeholder { <div class="dashboard-plot-placeholder" aria-hidden="true"></div> }
+                <details>
+                  <summary>View {{ chart.title.toLowerCase() }} data</summary>
+                  <div class="admin-table-wrap" tabindex="0" role="region" [attr.aria-label]="chart.title + ' data'">
+                      <table class="admin-table">
+                        <thead><tr><th scope="col">Group</th><th scope="col">{{ chart.valueLabel }}</th></tr></thead>
+                        <tbody>@for (row of chart.values; track $index) {
+                          <tr><th scope="row">{{ row.name }}</th><td>{{ row.value }}</td></tr>
+                        }</tbody>
+                      </table>
+                  </div>
+                </details>
+              } @else {
+                <p class="chart-empty">No activity in this period.</p>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="admin-box dashboard-queues" aria-labelledby="queues-title">
+      <h2 id="queues-title">Live work queues</h2>
+      <div>
+        @for (queue of queues; track queue.key) {
+          <a [routerLink]="queue.path" [queryParams]="queue.params">
+            <span>{{ queue.label }}</span><strong>{{ data.counts[queue.key] ?? 0 }}</strong>
+          </a>
+        }
+      </div>
+    </section>
+
+    @if (canReadAudit()) {
+      <section class="admin-box dashboard-audit" aria-labelledby="audit-title">
+        <h2 id="audit-title">Latest audit activity</h2>
+        @if (auditError()) { <p role="status">{{ auditError() }}</p> }
+        @else if (!entries().length) { <p>No audit activity yet.</p> }
         @else {
-          <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th scope="col">Product</th><th scope="col">Units</th></tr></thead>
-          <tbody>@for (item of data.topSellers; track item.slug) { <tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td></tr> }</tbody></table></div>
+          <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Audit activity">
+            <table class="admin-table">
+              <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Actor</th><th scope="col">Target</th><th scope="col">Summary</th></tr></thead>
+              <tbody>@for (item of entries(); track item._id) {
+                <tr><td><time [attr.datetime]="item.at">{{ item.at | date: 'medium' : '+0530' }}</time></td>
+                  <td>{{ label(item.action) }}</td><td>{{ item.actorLabel }}</td><td>{{ item.targetLabel ?? '—' }}</td>
+                  <td>@if (item.before || item.after || item.ip) {
+                    <details><summary>Details</summary>
+                      @if (item.ip) { <p>IP {{ item.ip }}</p> }
+                      @if (item.before) { <p>Before</p><pre>{{ item.before | json }}</pre> }
+                      @if (item.after) { <p>After</p><pre>{{ item.after | json }}</pre> }
+                    </details>
+                  } @else { — }</td>
+                </tr>
+              }</tbody>
+            </table>
+          </div>
         }
       </section>
-    </div>
-    @if (canReadAudit()) { <section class="admin-box" aria-labelledby="audit-title">
-      <h2 id="audit-title">Latest audit activity</h2>
-      @if (!entries().length) { <p>No audit activity yet.</p> }
-      @else {
-        <div class="admin-table-wrap" tabindex="0" role="region" aria-label="Audit activity">
-          <table class="admin-table"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Actor</th><th scope="col">Target</th><th scope="col">Summary</th></tr></thead>
-            <tbody>@for (item of entries(); track item._id) {
-              <tr><td><time [attr.datetime]="item.at">{{ item.at | date: 'medium' }}</time></td>
-                <td>{{ label(item.action) }}</td><td>{{ item.actorLabel }}</td><td>{{ item.targetLabel ?? '—' }}</td>
-                <td>@if (item.before || item.after || item.ip) {
-                  <details><summary>Details</summary>
-                    @if (item.ip) { <p>IP {{ item.ip }}</p> }
-                    @if (item.before) { <p>Before</p><pre>{{ item.before | json }}</pre> }
-                    @if (item.after) { <p>After</p><pre>{{ item.after | json }}</pre> }
-                  </details>
-                } @else { — }</td>
-              </tr>
-            }</tbody>
-          </table>
-        </div>
-      }
-    </section> }
+    }
   }
 </main>

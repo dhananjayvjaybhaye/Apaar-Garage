@@ -1,5 +1,6 @@
 export const adminPermission = Object.freeze({
   dashboard: 'dashboard.read',
+  dashboardFinance: 'dashboard.finance',
   audit: 'audit.read',
   orders: 'orders.work',
   orderExport: 'orders.export',
@@ -9,6 +10,7 @@ export const adminPermission = Object.freeze({
   customerExport: 'customers.export',
   productRead: 'products.read',
   productWrite: 'products.write',
+  productDelete: 'products.delete',
   productCost: 'products.cost',
   productImport: 'products.import',
   settingsRead: 'settings.read',

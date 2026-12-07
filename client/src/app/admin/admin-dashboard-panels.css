@@ -1,0 +1,15 @@
+.dashboard-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .8rem; }
+.dashboard-grid > * { grid-column: span 6; }
+.dashboard-grid > .chart-wide { grid-column: span 12; }
+.dashboard-panel h3 { font-size: 1rem; margin: 0 0 .28rem; }
+.dashboard-panel p { font-size: .84rem; margin: 0 0 .5rem; }
+.dashboard-plot-placeholder { min-height: 17rem; }
+.dashboard-panel .chart-empty { min-height: 8rem; display: grid; place-items: center; color: var(--muted); margin: 0; }
+.dashboard-panel details { border-top: 1px solid var(--line); margin-top: .35rem; padding-top: .45rem; }
+.dashboard-panel details summary { cursor: pointer; width: fit-content; color: var(--amber); }
+.dashboard-panel details .admin-table-wrap { max-height: 15rem; margin-top: .45rem; }
+.dashboard-panel table th[scope=row] { font-weight: 550; }
+:host-context(.admin-compact) .dashboard-grid { gap: .55rem; }
+@media (max-width: 57rem) {
+  .dashboard-grid > * { grid-column: span 12; }
+}

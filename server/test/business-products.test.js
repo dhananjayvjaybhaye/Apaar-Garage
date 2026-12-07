@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seedProducts } from '../scripts/products.js';
-import { address, makeAdmin, shopper, startStore } from './store-fixture.js';
+import { address, makeAdmin, makeBuyer, shopper, startStore } from './store-fixture.js';
 
 const [car] = seedProducts;
 const productPath = (slug) => '/admin/products/' + slug;
@@ -9,8 +9,46 @@ const post = (body, status) => ({ method: 'POST', body, status });
 const patch = (body, status) => ({ method: 'PATCH', body, status });
 const add = (buyer, slug) => buyer('/cart/items', post({ slug, quantity: 1 }));
 
-test('catalog publication and privacy', async (t) => {
+test('product editor settings follow GST and preserve optional overrides', async (t) => {
   const origin = await startStore(t);
+  const admin = await makeAdmin(origin);
+  const settingsPath = '/admin/settings';
+  const configPath = '/admin/products/config/editor';
+  const previous = (await admin(settingsPath)).value;
+  const update = (changes) => admin(settingsPath, { method: 'PUT', body: { ...previous, ...changes } });
+  await update({ defaultLowStockThreshold: 8, defaultReturnWindowDays: 21, defaultWarrantyDays: 90 });
+  assert.deepEqual((await admin(configPath)).value, {
+    gstRegistered: false, defaultLowStockThreshold: 8, defaultReturnWindowDays: 21, defaultWarrantyDays: 90,
+  });
+  const { gstRatePercent: _gst, hsnCode: _hsn, costPrice: _cost, lowStockThreshold: _stock,
+    returnWindowDays: _return, warrantyDays: _warranty, ...sample } = car;
+  const product = { ...sample, productType: 'diecast', slug: 'configured-editor', sku: 'CONFIGURED-EDITOR',
+    status: 'published', stock: 7, imported: false };
+  const created = (await admin('/admin/products', post(product, 201))).value;
+  for (const field of ['costPrice', 'lowStockThreshold', 'returnWindowDays', 'warrantyDays'])
+    assert.equal(created[field], undefined);
+  assert.ok((await admin('/admin/products?stock=low')).value.items.some(({ slug }) => slug === product.slug));
+  const edited = (await admin(productPath(product.slug), patch({ lowStockThreshold: 1, returnWindowDays: 0, warrantyDays: 0 }))).value;
+  assert.equal(edited.lowStockThreshold, 1);
+  assert.equal(edited.returnWindowDays, 0);
+  assert.equal(edited.warrantyDays, 0);
+
+  await update({ gstRegistered: true, seller: { ...previous.seller,
+    legalName: 'Test Seller', address: '10 Test Street', gstin: '27ABCDE1234F1Z5',
+  } });
+  const checks = (await admin('/admin/products/checklist', post({ ...product, imported: true }))).value.issues;
+  for (const field of ['gstRatePercent', 'hsnCode', 'manufacturerOrImporter'])
+    assert.ok(checks.some((issue) => issue.field === field));
+});
+
+test('catalog publication and privacy', async (t) => {
+  const origin = await startStore(t, {
+    GST_REGISTERED: 'true',
+    SELLER_NAME: 'Test Seller',
+    SELLER_STATE: 'Maharashtra',
+    SELLER_ADDRESS: '10 Test Street',
+    SELLER_GSTIN: '27ABCDE1234F1Z5',
+  });
   const admin = await makeAdmin(origin);
   const newBuyer = () => shopper(origin);
   await t.test(
@@ -68,18 +106,7 @@ test('catalog publication and privacy', async (t) => {
       assert.equal((await admin(productPath(draft.slug))).value.costPrice, 123.45);
       await admin('/admin/products', post({ ...draft, slug: 'duplicate-sku' }, 409));
 
-      const buyer = newBuyer();
-      await buyer(
-        '/auth/register',
-        post(
-          {
-            email: 'catalog-buyer@example.test',
-            name: 'Catalog Buyer',
-            password: 'sample-password',
-          },
-          201,
-        ),
-      );
+      const buyer = await makeBuyer(origin, { email: 'catalog-buyer@example.test', name: 'Catalog Buyer' });
       await buyer(productPath(draft.slug), { status: 403 });
       const invalidMrp = await admin(productPath(draft.slug), patch({ mrp: draft.price - 1 }, 400));
       assert.equal(invalidMrp.value.details[0].field, 'mrp');

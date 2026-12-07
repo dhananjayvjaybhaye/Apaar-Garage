@@ -11,26 +11,31 @@ const audience = 'apaar-garage-guest';
 const expiresIn = 30 * 86400;
 
 export function createShopper(session, secret, secure) {
-  return async (req, res, next) => {
-    const user = await session.findUser(req);
-    let guestId;
-    if (req.cookies[cookie]) {
-      try {
-        const token = jwt.verify(req.cookies[cookie], secret, { algorithms: ['HS256'], audience });
-        if (mongoose.isObjectIdOrHexString(token.sub))
-          guestId = new mongoose.Types.ObjectId(token.sub);
-      } catch {
-        guestId = undefined;
-      }
+  const cookieOptions = { httpOnly: true, secure, sameSite: 'lax', path: '/' };
+  function guest(req) {
+    if (!req.cookies[cookie]) return undefined;
+    try {
+      const token = jwt.verify(req.cookies[cookie], secret, { algorithms: ['HS256'], audience });
+      if (mongoose.isObjectIdOrHexString(token.sub)) return new mongoose.Types.ObjectId(token.sub);
+    } catch {
+      return undefined;
     }
+  }
+
+  async function mergeGuestCart(req, res, user) {
+    const guestId = guest(req);
+    if (guestId && (await CartItem.exists({ user: guestId }))) await mergeCart(user._id, guestId);
+    if (guestId) res.clearCookie(cookie, cookieOptions);
+  }
+
+  async function identify(req, res, next) {
+    const user = await session.findUser(req, res);
     if (user) {
-      if (guestId && (await CartItem.exists({ user: guestId }))) {
-        await mergeCart(user._id, guestId);
-      }
-      res.locals.shopper = { id: user._id, guestId, user };
+      res.locals.shopper = { id: user._id, user };
     } else {
+      let guestId = guest(req);
       // Only a first add creates a guest session. Unauthenticated reads remain harmless.
-      if (!guestId && req.method === 'POST' && req.baseUrl === '/cart') {
+      if (!guestId && req.method === 'POST' && /^\/items\/?$/i.test(req.path)) {
         guestId = new mongoose.Types.ObjectId();
         const token = jwt.sign({}, secret, {
           subject: guestId.toString(),
@@ -39,17 +44,15 @@ export function createShopper(session, secret, secure) {
           expiresIn,
         });
         res.cookie(cookie, token, {
-          httpOnly: true,
-          secure,
-          sameSite: 'lax',
-          path: '/',
+          ...cookieOptions,
           maxAge: expiresIn * 1000,
         });
       }
-      res.locals.shopper = { id: guestId, guestId, user: null };
+      res.locals.shopper = { id: guestId, user: null };
     }
     next();
-  };
+  }
+  return { identify, mergeGuestCart };
 }
 
 async function mergeCart(user, guest) {

@@ -1,3 +1,6 @@
+import { FormActions } from '../ui/button/form-actions';
+import { AppSelect } from '../ui/select/select';
+import { SelectOption } from '../ui/select/select-option';
 import { AmbientVisible } from '../motion/ambient-visible';
 import { Reveal } from '../reveal';
 import { Magnetic } from '../motion/magnetic';
@@ -65,7 +68,7 @@ type CatalogState = { status: 'loading' | 'error' } | { status: 'ready'; result:
 
 @Component({
   selector: 'app-catalog',
-  imports: [AmbientVisible, Reveal, Magnetic, RouterLink, ProductCard, ShopState],
+  imports: [FormActions, AppSelect, SelectOption, AmbientVisible, Reveal, Magnetic, RouterLink, ProductCard, ShopState],
   templateUrl: './catalog.html',
   styleUrl: './catalog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

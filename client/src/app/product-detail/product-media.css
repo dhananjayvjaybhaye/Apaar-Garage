@@ -72,7 +72,8 @@ button[aria-pressed='true'] {
 }
 
 .gallery-image, .placeholder { border-radius: var(--radius-large); box-shadow: var(--shadow); } .media-switch button, .thumbnails button { border-radius: var(--radius); }
-.gallery-image { position:relative; }
+.gallery-image { position:relative; touch-action: pan-y pinch-zoom; }
+.gallery-image img { -webkit-user-drag: none; }
 .zoom-trigger { position:absolute; inset:auto .6rem .6rem auto; }
 .photo-dialog { width:min(56rem, calc(100% - 2rem)); padding:.6rem; border:1px solid var(--line); border-radius:1rem; background:var(--surface, #171a20); color:var(--text); }
 .photo-dialog::backdrop { background:#000c; }

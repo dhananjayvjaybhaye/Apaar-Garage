@@ -1,3 +1,6 @@
+import { FormActions } from '../../ui/button/form-actions';
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
@@ -23,7 +26,7 @@ const endpoint = '/api/admin/coupons';
 const indiaOffsetMs = (5 * 60 + 30) * 60_000;
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, FieldControl, FormField],
+  imports: [FormActions, AppSelect, SelectOption, CurrencyPipe, DatePipe, FieldControl, FormField],
   templateUrl: './admin-coupons.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

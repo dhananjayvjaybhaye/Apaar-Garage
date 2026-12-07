@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -6,19 +7,20 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { apiMessage } from '../api-message';
 import { BrandLogo } from '../ui/brand-logo';
-import { orderApi, type OrderAddress } from './orders/admin-order-types';
+import { AddressDisplay } from '../addresses/address-display';
+import type { AddressView } from '../addresses/address';
+import { orderApi } from './orders/admin-order-types';
 
 interface PackingSlip {
   orderNumber: string;
   createdAt: string;
-  address: OrderAddress;
+  address: AddressView;
   items: { sku?: string; name: string; quantity: number }[];
 }
 
 @Component({
-  imports: [BrandLogo, DatePipe, RouterLink],
+  imports: [FormActions, AddressDisplay, BrandLogo, DatePipe, RouterLink],
   template: `
-    <a class="secondary-button no-print" [routerLink]="['/admin/orders', number()]">Back to order</a>
     @if (slip.hasValue()) {
       @let order = slip.value();
       <article class="print-document">
@@ -26,12 +28,7 @@ interface PackingSlip {
         <h1>Packing slip</h1>
         <p>{{ order.orderNumber }} · {{ order.createdAt | date: 'mediumDate' : '+0530' }}</p>
         <h3>Ship to</h3>
-        <address>
-          {{ order.address.fullName }}<br />
-          {{ order.address.addressLine1 }}<br />
-          @if (order.address.addressLine2; as addressLine2) { {{ addressLine2 }}<br /> }
-          {{ order.address.city }}, {{ order.address.state }} {{ order.address.pincode }}
-        </address>
+        <app-address-display [address]="order.address" />
         <table class="admin-table">
           <thead><tr><th scope="col">Item</th><th scope="col">SKU</th><th scope="col">Quantity</th></tr></thead>
           <tbody>
@@ -40,7 +37,6 @@ interface PackingSlip {
             }
           </tbody>
         </table>
-        <button class="secondary-button no-print" type="button" (click)="print()">Print packing slip</button>
       </article>
     } @else if (slip.isLoading()) {
       <p role="status">Loading packing slip…</p>
@@ -48,10 +44,15 @@ interface PackingSlip {
       <p role="alert" class="error-text">{{ loadError() }}</p>
       <button type="button" class="secondary-button" (click)="slip.reload()">Retry</button>
     }
+    <app-form-actions class="no-print">
+      <a class="secondary-button" [routerLink]="['/admin/orders', number()]">Back to order</a>
+      @if (slip.hasValue()) {
+        <button actionPrimary class="primary-button" type="button" (click)="print()">Print packing slip</button>
+      }
+    </app-form-actions>
   `,
   styles: `
     article, table { margin-block: 1rem; }
-    address { font-style: normal; }
     @media print { th { position: static !important; background: white !important; } }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

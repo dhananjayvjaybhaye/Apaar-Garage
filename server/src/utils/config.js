@@ -1,12 +1,13 @@
 // Validates environment settings at the boundary that uses them.
 import { z } from 'zod';
 import { readAdminSecurity } from '../config/admin-security.js';
+import { readDeployment } from '../config/deployment.js';
+import { readEmailOtpEnabled } from '../config/email.js';
 import { readProductMedia } from '../config/product-media.js';
 import { readPaymentOptions } from './payment-options.js';
 
 const defaultPort = 3000;
 const minimumSecretBytes = 32;
-export const bindAddress = '127.0.0.1';
 
 export function readPort(env = process.env) {
   const port = Number(env.PORT || defaultPort);
@@ -33,7 +34,9 @@ function readOrigins(value) {
 }
 
 export function readAppOptions(env = process.env) {
-  const origins = readOrigins(env.CORS_ORIGINS);
+  const deployment = readDeployment(env);
+  const originList = [env.CORS_ORIGINS, deployment.staging && env.RENDER_EXTERNAL_URL].filter(Boolean).join(',');
+  const origins = readOrigins(originList);
   const secret = env.JWT_SECRET;
   if (!secret || Buffer.byteLength(secret) < minimumSecretBytes) {
     throw new Error('Set JWT_SECRET in server/.env to a random secret at least 32 bytes long.');
@@ -42,9 +45,15 @@ export function readAppOptions(env = process.env) {
   if (Buffer.byteLength(businessSecret) < minimumSecretBytes)
     throw new Error('Set BUSINESS_KEY_SECRET to at least 32 bytes.');
   const production = env.NODE_ENV === 'production';
+  const googleClientId = env.GOOGLE_CLIENT_ID?.trim();
+  const googleFlag = env.GOOGLE_LOGIN_ENABLED?.trim();
   return {
+    ...deployment,
     adminSecurity: readAdminSecurity(env, secret, production),
     businessSecret,
+    emailOtpEnabled: !deployment.staging && readEmailOtpEnabled(env),
+    googleClientId,
+    googleLoginEnabled: googleFlag ? z.enum(['true', 'false']).parse(googleFlag) === 'true' : Boolean(googleClientId),
     origins,
     secret,
     production,
@@ -56,28 +65,4 @@ export function readAppOptions(env = process.env) {
 export function readDatabaseUri(env = process.env) {
   if (!env.MONGODB_URI) throw new Error('Set MONGODB_URI in server/.env.');
   return env.MONGODB_URI;
-}
-
-export function readOrderEmailOptions(env = process.env) {
-  const enabled = z.enum(['true', 'false']).parse(env.ORDER_EMAIL_ENABLED?.trim() || 'false');
-  if (enabled === 'false') return null;
-  const port = z.enum(['465', '587', '2525']).parse(env.ORDER_SMTP_PORT?.trim() || '587');
-  const from = z.email().parse(env.ORDER_EMAIL_FROM?.trim());
-  const user = z.string().min(1).parse(env.ORDER_SMTP_USER?.trim());
-  const pass = z.string().min(1).parse(env.ORDER_SMTP_PASSWORD);
-  const site = env.ORDER_EMAIL_SITE_URL?.trim();
-  if (site && (new URL(site).origin !== site || !site.startsWith('https://'))) {
-    throw new Error('Set ORDER_EMAIL_SITE_URL to the HTTPS storefront origin without a trailing slash.');
-  }
-  return {
-    from,
-    logoUrl: site ? new URL('/logo/header.png', site).href : undefined,
-    smtp: {
-      host: env.ORDER_SMTP_HOST?.trim() || 'smtp-relay.brevo.com',
-      port: Number(port),
-      secure: port === '465',
-      requireTLS: port !== '465',
-      auth: { user, pass },
-    },
-  };
 }

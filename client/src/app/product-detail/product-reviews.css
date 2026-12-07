@@ -2,9 +2,8 @@
 section { padding:clamp(1rem,3vw,1.7rem); border:1px solid var(--line); border-radius:var(--radius-large); background:var(--panel); }
 h2 { margin:0 0 1rem; font-size:clamp(1.65rem,4vw,2.4rem); }
 form { display:grid; gap:.55rem; max-width:36rem; }
-select, textarea { padding:.55rem; border:1px solid var(--control-line); border-radius:.5rem; background:var(--background); color:var(--text); font:inherit; }
+textarea { padding:.55rem; border:1px solid var(--control-line); border-radius:.5rem; background:var(--background); color:var(--text); font:inherit; }
 label { display:block; }
-select { min-height:2.75rem; }
 textarea { resize:vertical; }
 form button { justify-self:start; }
 .review-placeholder { min-height:5rem; }

@@ -1,3 +1,4 @@
+import { FormActions } from '../../ui/button/form-actions';
 import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
@@ -21,7 +22,7 @@ const enteredKey = 'apaar-garage-entered';
 
 @Component({
   selector: 'app-garage-intro',
-  imports: [BrandLogo],
+  imports: [FormActions, BrandLogo],
   templateUrl: './garage-intro.html',
   styleUrl: './garage-intro.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

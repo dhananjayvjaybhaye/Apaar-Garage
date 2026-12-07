@@ -21,52 +21,67 @@
     <form #form (submit)="save($event, form)">
       <fieldset class="settings-fields" [disabled]="!canEdit() || saving()">
         <legend class="visually-hidden">Store settings</legend>
-        @for (group of groups; track group.label) {
-          <section class="admin-box form-grid-container">
-            <h2>{{ group.label }}</h2>
-            @if (group.key === 'seller') {
-              <label class="gst-toggle"><input #gst type="checkbox" name="gstRegistered"
-                [checked]="registered()" (change)="registered.set(gst.checked)" /> GST registered</label>
-            }
-            @if (group.key && issues()[group.key]; as issue) { <p class="error-text">{{ issue }}</p> }
-            <div class="form-grid">
-              @for (field of group.fields; track field.key) {
-                @let path = fieldName(group.key, field.key);
-                @let required = !!field.required || (registered() && group.key === 'seller' &&
-                  (field.key === 'legalName' || field.key === 'gstin' || field.key === 'address'));
-                <app-form-field #control [controlId]="'setting-' + path" [label]="field.label"
-                  [class.form-field-wide]="field.type === 'textarea'" [required]="required"
-                  [hint]="field.hint" [unit]="field.type === 'money' ? '₹' : undefined" [error]="issues()[path]">
-                  @switch (field.type) {
-                    @case ('textarea') {
-                      <textarea [appFieldControl]="control" [name]="path" [value]="display(current, group.key, field)"
-                        [required]="required" [attr.maxlength]="field.maxLength"></textarea>
-                    }
-                    @case ('choice') {
-                      <select [appFieldControl]="control" [name]="path" [value]="display(current, group.key, field)" required>
-                        <option value="flag">Flag</option><option value="block">Block</option>
-                      </select>
-                    }
-                    @default {
-                      <input [appFieldControl]="control" [name]="path" [value]="display(current, group.key, field)"
-                        [type]="field.type === 'integer' ? 'number' : field.type === 'email' || field.type === 'tel' ? field.type : 'text'"
-                        [attr.inputmode]="field.type === 'money' ? 'decimal' : null"
-                        [attr.maxlength]="field.maxLength ?? (field.type === 'integer' ? null : 500)"
-                        [attr.pattern]="field.pattern ?? null" [attr.min]="field.min ?? null"
-                        [attr.max]="field.max ?? null" [attr.step]="field.type === 'integer' ? 1 : null"
-                        [required]="required" />
-                    }
-                  }
-                </app-form-field>
-              }
-            </div>
-          </section>
+        @for (group of basicGroups; track group.label) {
+          <ng-container [ngTemplateOutlet]="settingsGroup" [ngTemplateOutletContext]="{ $implicit: group }" />
         }
+        <details class="admin-box settings-advanced" [attr.open]="advancedErrors() ? '' : null">
+          <summary>Advanced</summary>
+          @for (group of advancedGroups; track group.label) {
+            <ng-container [ngTemplateOutlet]="settingsGroup" [ngTemplateOutletContext]="{ $implicit: group }" />
+          }
+        </details>
         <app-admin-delivery-rules [(rules)]="rules" [issues]="issues()" />
-        @if (canEdit()) { <button type="submit" class="primary-button">{{ saving() ? 'Saving…' : 'Save settings' }}</button> }
       </fieldset>
       @if (saved()) { <p role="status">Settings saved.</p> }
       @if (saveError()) { <p class="error-text" role="alert">{{ saveError() }}</p> }
+      @if (canEdit()) {
+        <app-form-actions>
+          <button appButton="primary" actionPrimary type="submit" [buttonLoading]="saving()">
+            {{ saving() ? 'Saving…' : 'Save settings' }}
+          </button>
+        </app-form-actions>
+      }
     </form>
+    <ng-template #settingsGroup let-group>
+    <section class="admin-box form-grid-container">
+      <h2>{{ group.label }}</h2>
+      @if (group.key === 'seller') {
+        <label class="gst-toggle"><input #gst type="checkbox" name="gstRegistered"
+          [checked]="registered()" (change)="registered.set(gst.checked)" /> GST registered</label>
+      }
+      @if (group.key && issues()[group.key]; as issue) { <p class="error-text">{{ issue }}</p> }
+      <div class="form-grid">
+        @for (field of group.fields; track field.key) {
+          @let path = fieldName(group.key, field.key);
+          @let required = !!field.required || (registered() && group.key === 'seller' &&
+            (field.key === 'legalName' || field.key === 'gstin' || field.key === 'address'));
+          <app-form-field #control [controlId]="'setting-' + path" [label]="field.label"
+            [class.form-field-wide]="field.type === 'textarea'" [required]="required"
+            [hint]="field.hint" [unit]="field.type === 'money' ? '₹' : undefined" [error]="issues()[path]">
+            @switch (field.type) {
+              @case ('textarea') {
+                <textarea [appFieldControl]="control" [name]="path" [value]="display(current, group.key, field)"
+                  [required]="required" [attr.maxlength]="field.maxLength"></textarea>
+              }
+              @case ('choice') {
+                <app-select [appFieldControl]="control" [name]="path" [value]="display(current, group.key, field)" required>
+                  <app-option value="flag" label="Flag" /><app-option value="block" label="Block" />
+                </app-select>
+              }
+              @default {
+                <input [appFieldControl]="control" [name]="path" [value]="display(current, group.key, field)"
+                  [type]="field.type === 'integer' ? 'number' : field.type === 'email' || field.type === 'tel' ? field.type : 'text'"
+                  [attr.inputmode]="field.type === 'money' ? 'decimal' : null"
+                  [attr.maxlength]="field.maxLength ?? (field.type === 'integer' ? null : 500)"
+                  [attr.pattern]="field.pattern ?? null" [attr.min]="field.min ?? null"
+                  [attr.max]="field.max ?? null" [attr.step]="field.type === 'integer' ? 1 : null"
+                  [required]="required" />
+              }
+            }
+          </app-form-field>
+        }
+      </div>
+    </section>
+    </ng-template>
   }
 </main>

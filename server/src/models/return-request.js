@@ -28,6 +28,8 @@ const schema = new mongoose.Schema(
   { timestamps: true },
 );
 
+schema.index({ 'items.product': 1 });
+schema.index({ 'items.slug': 1 });
 schema.index({ orderNumber: 1, status: 1 });
 schema.index({ createdAt: -1, _id: -1 });
 export const ReturnRequest = mongoose.model('ReturnRequest', schema);

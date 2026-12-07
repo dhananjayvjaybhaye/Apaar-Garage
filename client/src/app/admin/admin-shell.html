@@ -1,32 +1,86 @@
-<div class="admin-layout">
+<div class="admin-layout" [class.admin-icon-sidebar]="collapsed()" [class.admin-compact]="compact()">
+  <a class="admin-skip" href="#admin-workspace">Skip to workspace</a>
   <div class="admin-mobile-bar">
-    <div class="admin-brand"><app-brand-logo /><span>Admin</span></div>
-    <button class="secondary-button" type="button" [attr.aria-expanded]="menuOpen()" aria-controls="admin-sidebar" (click)="menuOpen.set(!menuOpen())">Menu</button>
+    <div class="admin-brand">
+      <app-brand-logo [priority]="true" />
+      <span class="admin-badge">ADMIN</span>
+      @if (sessions.session()?.environment; as environment) {
+        <span class="admin-badge admin-environment" [class.production]="environment === 'Production'">{{ environment }}</span>
+      }
+    </div>
+    <button class="admin-icon-button" type="button" [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+      [attr.aria-expanded]="menuOpen()" aria-controls="admin-sidebar" (click)="menuOpen.set(!menuOpen())">
+      <app-admin-icon name="menu" />
+    </button>
   </div>
   <aside id="admin-sidebar" class="admin-sidebar" [class.admin-menu-open]="menuOpen()">
-    <div class="admin-brand"><app-brand-logo /><span>Admin</span></div>
-    <nav aria-label="Admin sections">
-      @for (item of navigation(); track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.path === '/admin' }" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">{{ item.label }}</a>
-      }
-      <a routerLink="/">View store</a>
-    </nav>
-    <div class="admin-account">
-      <span>{{ sessions.session()?.name }}</span>
-      <button type="button" class="secondary-button" (click)="signOut()">Sign out</button>
-    </div>
-  </aside>
-  <div class="admin-workspace">
-    @if (warning()) {
-      <div class="admin-notice" role="status">
-        @if (absoluteSoon()) { <span>Your admin session is approaching its 12-hour limit.</span> }
-        @else {
-          <span>Your admin session will end soon.</span>
-          <button class="secondary-button" type="button" [disabled]="renewing()" (click)="staySignedIn()">Stay signed in</button>
+    <div class="admin-sidebar-header">
+      <a class="admin-brand" routerLink="/admin" aria-label="Apaar Garage admin dashboard">
+        <app-brand-logo [priority]="true" />
+        <img class="admin-brand-mark" src="/logo/icon-192.png" width="40" height="40" alt="" />
+      </a>
+      <div class="admin-brand-badges">
+        <span class="admin-badge">ADMIN</span>
+        @if (sessions.session()?.environment; as environment) {
+          <span class="admin-badge admin-environment" [class.production]="environment === 'Production'">{{ environment }}</span>
         }
       </div>
-    }
-    @if (sessionError()) { <p class="error-text" role="alert">{{ sessionError() }}</p> }
-    <router-outlet />
+    </div>
+    <nav aria-label="Admin sections">
+      @for (item of navigation(); track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.path === '/admin' }"
+          ariaCurrentWhenActive="page" [attr.aria-label]="item.label" [attr.title]="collapsed() ? item.label : null"
+          (click)="menuOpen.set(false)">
+          <app-admin-icon [name]="item.icon" /><span>{{ item.label }}</span>
+        </a>
+      }
+      <a routerLink="/" aria-label="View store" [attr.title]="collapsed() ? 'View store' : null">
+        <app-admin-icon name="store" /><span>View store</span>
+      </a>
+    </nav>
+    <div class="admin-account">
+      <div class="admin-person" [attr.title]="sessions.session()?.name + ' · ' + role()">
+        <span class="admin-avatar" aria-hidden="true">{{ sessions.session()?.name?.slice(0, 1) }}</span>
+        <span class="admin-account-label"><strong>{{ sessions.session()?.name }}</strong><small>{{ role() }}</small></span>
+      </div>
+      <button type="button" class="admin-icon-button admin-sign-out" title="Sign out" aria-label="Sign out" (click)="signOut()">
+        <app-admin-icon name="exit" /><span>Sign out</span>
+      </button>
+    </div>
+  </aside>
+  <div class="admin-workspace-frame">
+    <header class="admin-toolbar">
+      <button type="button" class="admin-icon-button admin-collapse" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [attr.aria-expanded]="!collapsed()" aria-controls="admin-sidebar" (click)="toggleSidebar()">
+        <app-admin-icon name="panel" />
+      </button>
+      @if (sessions.hasPermissions()) {
+        <button type="button" class="admin-command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" (click)="paletteOpen.set(true)">
+          <app-admin-icon name="search" /><span>Search workspace</span><kbd>Ctrl K</kbd>
+        </button>
+      }
+      <div class="admin-toolbar-actions">
+        <button type="button" class="admin-icon-button admin-density" [attr.aria-pressed]="compact()"
+          [attr.aria-label]="compact() ? 'Compact density' : 'Comfortable density'"
+          [title]="compact() ? 'Switch to comfortable density' : 'Switch to compact density'" (click)="toggleDensity()">
+          <app-admin-icon name="density" /><span>{{ compact() ? 'Compact' : 'Comfortable' }}</span>
+        </button>
+        @if (sessions.can('dashboard.read')) { <app-admin-notifications /> }
+      </div>
+    </header>
+    <div class="admin-workspace" id="admin-workspace" tabindex="-1">
+      @if (warning()) {
+        <div class="admin-notice" role="status">
+          @if (absoluteSoon()) { <span>Your admin session is approaching its 12-hour limit.</span> }
+          @else {
+            <span>Your admin session will end soon.</span>
+            <button class="secondary-button" type="button" [disabled]="renewing()" (click)="staySignedIn()">Stay signed in</button>
+          }
+        </div>
+      }
+      @if (sessionError()) { <p class="error-text" role="alert">{{ sessionError() }}</p> }
+      <router-outlet />
+    </div>
   </div>
+  @if (paletteOpen()) { <app-admin-command-palette (closed)="paletteOpen.set(false)" /> }
 </div>

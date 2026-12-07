@@ -39,12 +39,15 @@
     @if (item.images[imageIndex()]; as image) {
       @let behindModel = showModel()
   && allowModel() && modelReady();
-      <div class="gallery-image" [attr.inert]="behindModel ? '' : null">
+      <div class="gallery-image" [attr.inert]="behindModel ? '' : null"
+        (keydown)="photoKey($event)" (pointerdown)="startSwipe($event)"
+        (pointerup)="endSwipe($event)" (pointercancel)="cancelSwipe()">
         <img
+          [attr.loading]="imageIndex() === 0 ? 'eager' : 'lazy'"
           [src]="image"
           [attr.srcset]="imageSet(image)"
           [sizes]="imageSizes()"
-          fetchpriority="high"
+          [attr.fetchpriority]="imageIndex() === 0 ? 'high' : null"
           decoding="async"
           [alt]="item.imageAlts?.[imageIndex()] || (item.placeholder ? 'Sample illustration of ' : 'Product photo of ') + item.name + (item.images.length > 1 ? ', view ' + (imageIndex() + 1) : '')"
         />
@@ -57,10 +60,15 @@
         </button>
       </div>
       <dialog #photoDialog class="photo-dialog" [attr.aria-label]="'Photo of ' + item.name">
-        <div class="zoom-controls">
+        @if (photoDialog.open) {
+          <div class="zoom-scroll">
+            <img [class.zoomed]="zoomed()" [src]="image" [alt]="item.imageAlts?.[imageIndex()] || item.name" />
+          </div>
+        }
+        <app-form-actions class="zoom-controls">
           <button
             type="button"
-            class="secondary-button"
+            class="primary-button"
             [attr.aria-pressed]="zoomed()"
             (click)="zoomed.set(!zoomed())"
           >
@@ -69,12 +77,7 @@
           <button type="button" class="secondary-button" autofocus (click)="photoDialog.close()">
             Close
           </button>
-        </div>
-        @if (photoDialog.open) {
-          <div class="zoom-scroll">
-            <img [class.zoomed]="zoomed()" [src]="image" [alt]="item.imageAlts?.[imageIndex()] || item.name" />
-          </div>
-        }
+        </app-form-actions>
       </dialog>
     } @else {
       <div class="placeholder">No photos available.</div>
@@ -84,7 +87,8 @@
 
 @if ((!showModel() || (keepPhotoDuringLoad() && !modelReady())) &&
 item.images.length > 1) {
-  <div class="thumbnails" role="group" aria-label="Product photos">
+  <p class="visually-hidden" aria-live="polite">Photo {{ imageIndex() + 1 }} of {{ item.images.length }}</p>
+  <div class="thumbnails" role="group" aria-label="Product photos" (keydown)="photoKey($event)">
     @for (image of item.images; track $index) {
       <button
         appTilt
@@ -92,7 +96,7 @@ item.images.length > 1) {
         type="button"
         [attr.aria-label]="'Show photo ' + ($index + 1)"
         [attr.aria-pressed]="imageIndex() === $index"
-        (click)="imageIndex.set($index)"
+        (click)="choosePhoto($index)"
       >
         <img [src]="image" [attr.srcset]="imageSet(image)" sizes="88px" alt="" loading="lazy" />
       </button>

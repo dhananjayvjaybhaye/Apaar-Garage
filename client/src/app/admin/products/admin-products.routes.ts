@@ -12,6 +12,12 @@ export const adminProductRoutes: Routes = [
     loadComponent: () => import('./admin-product-list').then((module) => module.AdminProductList),
   },
   {
+    path: 'trash',
+    data: { permission: 'products.delete' },
+    title: 'Product Trash | Apaar Garage Admin',
+    loadComponent: () => import('./admin-product-trash').then((module) => module.AdminProductTrash),
+  },
+  {
     path: 'new',
     data: { permission: 'products.write' },
     canDeactivate: [leaveEditor],

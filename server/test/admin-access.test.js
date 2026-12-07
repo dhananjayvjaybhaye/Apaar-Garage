@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { deleteAccount } from '../src/services/account-privacy.js';
 import { test } from 'node:test';
 import { adminAccessFlags } from '../scripts/admin-access-flags.js';
 import { AdminSession, AuditLog } from '../src/models/admin-security.js';
@@ -98,12 +99,13 @@ test('explicit grants and force rules preserve the last owner under concurrent w
   await assert.rejects(create(first, 'staff'), /last store owner/);
   await assert.rejects(removeAdministrator(first), /last store owner/);
   const storefront = shopper(origin);
-  await storefront('/auth/login', { method: 'POST', body: { email: first, password } });
   await storefront('/account/delete', {
     method: 'POST',
-    body: { password, confirm: true },
-    status: 409,
+    body: { idToken: 'unused', confirm: true },
+    status: 401,
   });
+  const owner = await User.findOne({ email: first });
+  await assert.rejects(deleteAccount(owner._id, 365, 'unused'), /Remove administrator access/);
   assert.equal(await hasStoreOwner(), true);
   await create(second, 'owner');
   const results = await Promise.allSettled([create(first, 'staff'), removeAdministrator(second)]);

@@ -11,12 +11,16 @@ import { createOrPromoteAdministrator } from '../src/services/admin-bootstrap.js
 import { AdminLoginLimit, AdminSession, AuditLog } from '../src/models/admin-security.js';
 import { User } from '../src/models/user.js';
 import { seedProducts } from '../scripts/products.js';
+import { fixtureGoogleVerifier, googleClientId, signInBuyer } from './google-fixture.js';
 import { rcSamples } from '../scripts/rc-products.js';
 
 export const address = {
   fullName: 'Test Customer',
   phone: '9876543210',
-  addressLine1: '10 Test Street',
+  houseNumber: '10',
+  street: 'Test Street',
+  locality: 'Pune Cantonment',
+  district: 'Pune',
   city: 'Pune',
   state: 'Maharashtra',
   pincode: '411001',
@@ -26,6 +30,8 @@ export const address = {
 export async function startStore(t, environment = {}, appOptions = {}) {
   Object.assign(process.env, {
     NODE_ENV: 'test',
+    GOOGLE_CLIENT_ID: googleClientId,
+    GOOGLE_LOGIN_ENABLED: 'true',
     ADMIN_REQUIRE_2FA: 'false',
     PRODUCT_AI_PREFILL: 'false',
     ADMIN_TRUST_LOOPBACK_PROXY: 'false',
@@ -72,7 +78,7 @@ export async function startStore(t, environment = {}, appOptions = {}) {
     AuditLog.init(),
   ]);
   await Product.insertMany([...seedProducts.slice(0, 2), rcSamples[0]]);
-  server = createApp(appOptions).listen(0, '127.0.0.1');
+  server = createApp({ googleVerifier: fixtureGoogleVerifier(), ...appOptions }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   return 'http://127.0.0.1:' + server.address().port;
 }
@@ -108,11 +114,17 @@ export function shopper(origin) {
   };
 }
 
-export async function makeAdmin(origin) {
+export async function makeBuyer(origin, profile) {
+  const client = shopper(origin);
+  await signInBuyer(client, profile);
+  return client;
+}
+
+export async function makeAdmin(origin, prefix = '') {
   const admin = shopper(origin);
   const email = 'admin@example.test';
   const password = 'sample-password';
   await createOrPromoteAdministrator(email, password, 'owner');
-  await admin('/auth/admin/login', { method: 'POST', body: { email, password } });
+  await admin(prefix + '/auth/admin/login', { method: 'POST', body: { email, password } });
   return admin;
 }

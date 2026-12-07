@@ -1,3 +1,5 @@
+@import '@angular/cdk/overlay-prebuilt.css';
+@import './buttons.css';
 @import './motion.css';
 @import './touch-targets.css';
 @import './print.css';
@@ -75,29 +77,6 @@ h2 { font-size: clamp(2rem, 5vw, 3.5rem); }
 .skip-link { position: fixed; z-index: 20; left: 1rem; top: 1rem; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
 
-.primary-button, .secondary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .55rem;
-  min-height: 2.75rem;
-  padding: .65rem .95rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-raised);
-  color: var(--text);
-  font-size: .9rem;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color .2s, border-color .2s, box-shadow .2s, transform .2s;
-}
-
-.primary-button { border-color: #f24a40; background: #bd0803; color: white; }
-.primary-button:hover:not(:disabled) { background: #d50e07; box-shadow: 0 0 28px #e1060045; }
-.secondary-button:hover:not(:disabled) { border-color: var(--amber); }
-:is(.primary-button, .secondary-button):active:not(:disabled) { transform: translateY(1px); }
-:is(.primary-button, .secondary-button):disabled { cursor: default; opacity: .55; }
 
 .icon {
   display: inline-block;

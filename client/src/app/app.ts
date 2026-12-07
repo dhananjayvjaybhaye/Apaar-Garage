@@ -1,3 +1,5 @@
+import { BuyerSignIn } from './auth/buyer-sign-in';
+import { SignInDialog } from './auth/sign-in-dialog';
 import { PreviewModal } from './product-preview/preview-modal';
 import { CursorGlow } from './motion/cursor-glow';
 import { Location } from '@angular/common';
@@ -24,7 +26,7 @@ const calmRoutes = new Set([
   'cart',
   'checkout',
   'login',
-  'register',
+  'signup',
   'auth',
   'account',
   'orders',
@@ -36,6 +38,7 @@ const calmRoutes = new Set([
   selector: 'app-root',
   imports: [
     PreviewModal,
+    SignInDialog,
     CursorGlow,
     AmbientBackground,
     GarageAmbience,
@@ -85,6 +88,9 @@ const calmRoutes = new Set([
       }
     }
     @if (!adminArea()) { <app-preview-modal /> }
+    @defer (when signIn.isOpen()) {
+      @if (!adminArea() && signIn.isOpen()) { <app-sign-in-dialog /> }
+    }
     @if (!adminArea()) {
       @if (engine(); as status) {
         <app-engine-gauge class="engine-dock" [status]="status" [compact]="true" />
@@ -101,6 +107,7 @@ export class App {
     scrollOnStoreNavigation();
   }
 
+  protected readonly signIn = inject(BuyerSignIn);
   protected readonly engine = inject(EngineLoading).state;
   protected readonly decorationsReady = inject(AfterFirstPaint).idle;
   private readonly motion = inject(Motion);

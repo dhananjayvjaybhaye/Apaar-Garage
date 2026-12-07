@@ -28,19 +28,21 @@
             </span>
           </div>
           <p>{{ product.description }}</p>
-          <div class="preview-actions" data-preview-enter>
+          <app-form-actions class="preview-actions" data-preview-enter>
             @if (product.stock > 0) {
               <div class="preview-quantity" role="group" aria-label="Quantity">
                 <button class="secondary-button" type="button" aria-label="Decrease quantity" [disabled]="quantity() <= 1 || cart.busy() || closing()" (click)="adjust(-1)">−</button>
                 <span aria-live="polite">{{ quantity() }}</span>
                 <button class="secondary-button" type="button" aria-label="Increase quantity" [disabled]="quantity() >= product.stock || quantity() >= 99 || cart.busy() || closing()" (click)="adjust(1)">+</button>
               </div>
+            }
+            @if (product.stock > 0) {
               <button #addButton class="primary-button" type="button" [disabled]="cart.busy() || closing()" (click)="add(product, addButton)">Add to Cart</button>
             } @else {
               <app-stock-alert [slug]="product.slug" />
             }
             <a class="secondary-button" [routerLink]="['/product', product.slug]">View details</a>
-          </div>
+          </app-form-actions>
           <p class="preview-feedback" [class.error-text]="failed()" role="status">{{ feedback() }}</p>
         </div>
       </div>

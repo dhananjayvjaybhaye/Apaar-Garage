@@ -9,6 +9,7 @@ import {
 
 export const productApi = '/api/admin/products';
 export const adminProductPath = '/admin/products';
+export const productImageLimit = 8;
 export const imageMaxBytes = 5 * 1024 ** 2;
 export const modelWarningBytes = imageMaxBytes;
 export const modelMaxBytes = 10 * 1024 ** 2;
@@ -25,6 +26,11 @@ export const categoriesFor = (type: string) =>
     value,
     label: categoryLabels[value],
   }));
+export function genericNameFor(category: string) {
+  const label = categoryLabels[category as keyof typeof categoryLabels];
+  return label || '';
+}
+
 export const sortOptions = [
   { value: 'newest', label: 'Newest' },
   { value: 'name', label: 'Name A–Z' },
@@ -106,11 +112,7 @@ export const generalFields: Group[] = [
         required: true,
       },
       bool('featured', 'Featured'),
-      bool('placeholder', 'Placeholder listing'),
       area('description', 'Description', true),
-      measured('dimensionsMm.length', 'Length', 'mm'),
-      measured('dimensionsMm.width', 'Width', 'mm'),
-      measured('dimensionsMm.height', 'Height', 'mm'),
     ],
   },
   {
@@ -118,14 +120,13 @@ export const generalFields: Group[] = [
     fields: [
       { ...measured('price', 'Selling price', '₹', 'money'), required: true },
       publish(measured('mrp', 'MRP (including taxes)', '₹', 'money')),
-      measured('costPrice', 'Cost price', '₹', 'money'),
+      measured('costPrice', 'Cost price (optional)', '₹', 'money'),
       { ...number('stock', 'Opening stock'), required: true },
       publish(text('sku', 'SKU')),
-      text('barcode', 'Barcode'),
       measured('weightGrams', 'Weight', 'g'),
       number('lowStockThreshold', 'Low-stock threshold'),
       measured('returnWindowDays', 'Return window', 'days'),
-      { ...measured('warrantyDays', 'Warranty', 'days'), required: 'rc' },
+      measured('warrantyDays', 'Warranty', 'days'),
     ],
   },
   {
@@ -137,19 +138,37 @@ export const generalFields: Group[] = [
       text('genericName', 'Generic product name'),
       publish(text('netQuantity', 'Net quantity')),
       publish(measured('ageGradeMin', 'Minimum age grade', 'years')),
+      bool('imported', 'Imported product'),
       text('manufacturerName', 'Manufacturer name'),
       { ...area('manufacturerAddress', 'Manufacturer address'), inline: true },
       text('importerName', 'Importer name'),
       { ...area('importerAddress', 'Importer address'), inline: true },
       bool('bisCertified', 'BIS certified'),
       text('bisLicenceNumber', 'BIS licence number'),
-      { ...text('isiMarkImageUrl', 'ISI packaging image URL'), type: 'url' },
       bool('hasLithiumBattery', 'Contains lithium battery'),
       measured('batteryWh', 'Battery energy', 'Wh', 'money'),
       area('shippingNote', 'Battery / shipping notes'),
     ],
   },
 ];
+
+export const moreDetailsFields: Group = {
+  title: 'Additional specifications',
+  fields: [
+    text('barcode', 'Barcode'),
+    measured('dimensionsMm.length', 'Length', 'mm'),
+    measured('dimensionsMm.width', 'Width', 'mm'),
+    measured('dimensionsMm.height', 'Height', 'mm'),
+    { ...text('isiMarkImageUrl', 'ISI packaging image URL'), type: 'url' },
+  ],
+};
+
+export interface ProductEditorSettings {
+  gstRegistered: boolean;
+  defaultLowStockThreshold: number;
+  defaultReturnWindowDays: number;
+  defaultWarrantyDays: number;
+}
 
 export const metadataFields: Group = {
   title: 'Tags and search previews',

@@ -1,3 +1,5 @@
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -15,7 +17,7 @@ export interface ReturnSummary {
 }
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, RouterLink, FieldControl, FormField, AdminFilter, AdminPager],
+  imports: [AppSelect, SelectOption, CurrencyPipe, DatePipe, RouterLink, FieldControl, FormField, AdminFilter, AdminPager],
   templateUrl: './admin-returns.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

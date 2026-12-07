@@ -1,0 +1,28 @@
+:is(.ui-button, .primary-button, .secondary-button, .ghost-button, .success-button, .warning-button, .danger-button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 2.75rem; padding: .65rem .95rem; border: 1px solid var(--button-line, var(--line));
+  border-radius: var(--radius); background: var(--button-bg, var(--panel-raised)); color: var(--button-text, var(--text));
+  font-size: .9rem; font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: background-color .2s, border-color .2s, box-shadow .2s, transform .2s;
+}
+:is(.primary-button, [data-button=primary]) { --button-bg:#bd0803; --button-hover:#d50e07; --button-line:#f24a40; --button-text:white; }
+:is(.ghost-button, [data-button=ghost]) { --button-bg:transparent; --button-line:transparent; --button-hover:var(--panel-raised); }
+:is(.success-button, [data-button=success]) { --button-bg:#17452f; --button-hover:#225a3c; --button-line:#428b60; --button-text:#e3fff0; }
+:is(.warning-button, [data-button=warning]) { --button-bg:#543613; --button-hover:#6d4618; --button-line:#b88038; --button-text:#ffe8be; }
+:is(.danger-button, [data-button=danger]) { --button-bg:#501c24; --button-hover:#762634; --button-line:#af5866; --button-text:#ffdde2; }
+:is(.ui-button, .primary-button, .secondary-button, .ghost-button, .success-button, .warning-button, .danger-button):hover:not(:disabled):not([aria-disabled=true]) {
+  background: var(--button-hover, var(--panel-raised)); border-color: var(--amber);
+}
+:is(.ui-button, .primary-button, .secondary-button, .ghost-button, .success-button, .warning-button, .danger-button):focus-visible {
+  outline: 2px solid var(--amber); outline-offset: 3px;
+}
+:is(.ui-button, .primary-button, .secondary-button, .ghost-button, .success-button, .warning-button, .danger-button):disabled,
+.ui-button[aria-disabled=true] { cursor: default; opacity: .55; }
+.ui-button[data-size=small] { padding: .35rem .7rem; font-size: .82rem; }
+.ui-button[data-size=large] { min-height: 3.25rem; padding: .8rem 1.2rem; font-size: 1rem; }
+.ui-button[aria-busy=true]::before {
+  content: ''; width: .85rem; aspect-ratio: 1; border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: button-loading .7s linear infinite;
+}
+@keyframes button-loading { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ui-button[aria-busy=true]::before { animation: none; } }

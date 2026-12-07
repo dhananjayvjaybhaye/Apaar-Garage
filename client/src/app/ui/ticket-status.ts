@@ -1,3 +1,4 @@
+import { FormActions } from './button/form-actions';
 import { FormField, FieldControl } from './form-field/form-field';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -16,7 +17,7 @@ interface Ticket {
 
 @Component({
   selector: 'app-ticket-status',
-  imports: [FormField, FieldControl, DatePipe, TitleCasePipe],
+  imports: [FormActions, FormField, FieldControl, DatePipe, TitleCasePipe],
   template: `
     <section id="track-complaint" aria-labelledby="ticket-title" class="contact">
       <h2 id="ticket-title">Track a complaint</h2>
@@ -31,7 +32,7 @@ interface Ticket {
             </app-form-field>
           </div>
         </div>
-        <button class="secondary-button" type="submit" [disabled]="pending()">Check status</button>
+        <app-form-actions><button actionPrimary class="secondary-button" type="submit" [disabled]="pending()">Check status</button></app-form-actions>
       </form>
       @if (result(); as ticket) {
         <div role="status">

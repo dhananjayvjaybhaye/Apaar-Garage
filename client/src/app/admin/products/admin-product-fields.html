@@ -10,7 +10,7 @@
   }
   <div class="form-grid">
     @for (field of group().fields; track field.key) {
-      @if (field.key !== 'stock' || !editing()) {
+      @if (visible(field)) {
         @let value = draft()[field.key] ?? '';
         @let numeric = field.kind === 'money' || field.kind === 'number';
         <app-form-field
@@ -20,24 +20,25 @@
           [controlId]="fieldId(field.key)"
           [label]="field.label"
           [required]="required(field)"
-          [hint]="field.hint"
+          [hint]="hint(field)"
           [unit]="field.unit"
           [error]="issueFor(individualIssues(), field.key)"
           [groupErrorId]="groupErrorId(field.key)"
         >
           @if (field.kind === 'select' || field.kind === 'boolean') {
-            <select
+            <app-select
               #select
               [appFieldControl]="cell"
+              [value]="value"
               [required]="required(field)"
               (blur)="blurred.emit(field.key)"
               (change)="choose(field.key, select.value)"
             >
               @if (field.kind !== 'boolean' && !required(field)) {
-                <option value="" [selected]="!value">Unspecified</option>
+                <app-option value="" label="Unspecified" />
               }
               @if (field.key === 'skillLevel') {
-                <option value="" [selected]="!value">Choose a skill level</option>
+                <app-option value="" label="Choose a skill level" />
               }
               @for (
                 item of field.kind === 'boolean'
@@ -47,11 +48,9 @@
                     : (field.options ?? []);
                 track item.value
               ) {
-                <option [value]="item.value" [selected]="value === item.value">
-                  {{ item.label }}
-                </option>
+                <app-option [value]="item.value" [label]="(item.label)" />
               }
-            </select>
+            </app-select>
           } @else if (field.kind === 'textarea') {
             <textarea
               #area

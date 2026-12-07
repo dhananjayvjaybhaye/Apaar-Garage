@@ -71,7 +71,6 @@
 .account-name {
   display: none;
 }
-.account-placeholder { visibility: hidden; }
 .login {
   white-space: nowrap;
   padding-inline: 0.65rem;
@@ -158,11 +157,12 @@
 
 .sound-toggle { min-width:2.75rem; padding:.35rem; }
 @media (width < 52rem) {
-  .header-wishlist, .header-login { display:none; }
+  .header-wishlist { display:none; }
   .account-nav { min-width:0; }
   .masthead { gap:.45rem; }
 }
 @media (width < 23rem) {
   .masthead { width:calc(100% - 1.1rem); }
   .account-nav { gap:.3rem; }
+  .account-nav:has(.finish-profile) .sound-toggle { display: none; }
 }

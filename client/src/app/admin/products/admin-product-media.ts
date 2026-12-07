@@ -3,9 +3,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormField, FieldControl } from '../../ui/form-field/form-field';
 import { CarViewer } from '../../car-viewer/car-viewer';
 import { AdminSessionStore } from '../admin-session-store';
-import { imageMaxBytes, modelMaxBytes, modelWarningBytes } from './admin-products.config';
+import { imageMaxBytes, modelMaxBytes, modelWarningBytes, productImageLimit } from './admin-products.config';
 import { issueFor, productRequestMessage } from './admin-product-feedback';
 import type { AdminImage, AdminProductIssue } from './admin-product-types';
+
+interface ImageUpload {
+  name: string;
+  progress: number;
+  state: 'queued' | 'uploading' | 'done' | 'error';
+  message?: string;
+}
 
 @Component({
   selector: 'app-admin-product-media',
@@ -34,6 +41,8 @@ export class AdminProductMedia {
   protected readonly largeModel = signal(false);
   protected readonly error = signal('');
   protected readonly dragOver = signal(false);
+  protected readonly maxImages = productImageLimit;
+  protected readonly uploads = signal<ImageUpload[]>([]);
 
   protected drag(event: DragEvent, active: boolean) {
     event.preventDefault();
@@ -56,24 +65,51 @@ export class AdminProductMedia {
   private async uploadImages(files: File[]) {
     if (!files.length) return;
     await this.upload(async () => {
-      for (const file of files) {
-        if (
-          !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-          file.size > imageMaxBytes
-        )
-          throw new Error('Choose JPG, PNG or WebP images no larger than 5 MB.');
-      }
       const images = [...this.images()];
-      for (const file of files) {
-        const response = await this.api.upload<{ url: string }>(
-          '/api/admin/media/image',
-          file,
-          file.type,
-        );
-        images.push({ url: response.url, alt: '' });
-        this.imagesChanged.emit([...images]);
+      this.uploads.set(files.map(({ name }) => ({ name, progress: 0, state: 'queued' })));
+      for (const [index, file] of files.entries()) {
+        const contentType = file.type || this.imageType(file.name);
+        const message = this.imageError(file, contentType, images.length);
+        if (message) {
+          this.updateUpload(index, { state: 'error', message });
+          continue;
+        }
+        this.updateUpload(index, { state: 'uploading' });
+        try {
+          const response = await this.api.upload<{ url: string }>(
+            '/api/admin/media/image', file, contentType,
+            (progress) => this.updateUpload(index, { progress }),
+          );
+          images.push({ url: response.url, alt: '' });
+          this.imagesChanged.emit([...images]);
+          this.updateUpload(index, { state: 'done', progress: 100 });
+        } catch (error) {
+          this.updateUpload(index, {
+            state: 'error', message: productRequestMessage(error, 'Upload failed. Try again.'),
+          });
+        }
       }
     });
+  }
+
+  private imageType(name: string) {
+    const extension = name.split('.').pop()?.toLowerCase();
+    if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg';
+    if (extension === 'png' || extension === 'webp') return 'image/' + extension;
+    return '';
+  }
+
+  private imageError(file: File, contentType: string, currentCount: number) {
+    if (currentCount >= productImageLimit) return 'The product already has 8 images.';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType) || !file.size || file.size > imageMaxBytes)
+      return 'Choose a JPG, PNG or WebP image no larger than 5 MB.';
+    return '';
+  }
+
+  private updateUpload(index: number, change: Partial<ImageUpload>) {
+    this.uploads.update((uploads) =>
+      uploads.map((upload, i) => i === index ? { ...upload, ...change } : upload),
+    );
   }
 
   private async uploadModel(file: File) {
@@ -116,7 +152,11 @@ export class AdminProductMedia {
 
   protected append(url: HTMLInputElement) {
     const value = url.value.trim();
-    if (!value) return;
+    if (!value || this.busy()) return;
+    if (this.images().length >= productImageLimit) {
+      this.error.set('The product already has 8 images.');
+      return;
+    }
     if (!/^(https?:\/\/|\/(?!\/))/i.test(value)) {
       this.error.set('Enter an HTTPS image URL or a path starting with /.');
       return;

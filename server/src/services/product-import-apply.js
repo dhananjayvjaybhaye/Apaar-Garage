@@ -8,7 +8,7 @@ import { saveProduct } from './admin-products.js';
 import { applyStockMovements } from './stock.js';
 import { transaction } from './transaction.js';
 import { productRevision } from './product-import-plan.js';
-import { convertProductImage } from './product-media.js';
+import { enqueueUnusedMedia, productMediaUrls } from './product-media-cleanup.js';
 
 const proofScope = 'product-import-preview';
 const keyFor = (secret) => createHmac('sha256', secret).update(proofScope).digest();
@@ -54,8 +54,7 @@ async function persistRow(row, approvedRevision, plan, media, audit) {
   let beganTransaction = false;
   try {
     for (const name of row.names) {
-      const bytes = await convertProductImage(plan.images.get(name));
-      staged.push(await media.store(bytes, 'webp'));
+      staged.push(await media.storeImage(plan.images.get(name)));
     }
     const values = { ...row.values };
     if (staged.length) {
@@ -71,6 +70,7 @@ async function persistRow(row, approvedRevision, plan, media, audit) {
         .select('+costPrice')
         .session(session)
         .lean();
+      if (existing?.trashedAt) throw new HttpError(409, 'Restore this product from Trash before importing changes.');
       if ((existing ? productRevision(existing) : '') !== approvedRevision)
         throw new HttpError(409, 'The product changed after preview. Preview the sheet again.');
       await ProductImportRow.create([{ _id: row.receipt, attempt }], { session });
@@ -80,6 +80,7 @@ async function persistRow(row, approvedRevision, plan, media, audit) {
       product.set(listing);
       if (row.clearAlt) product.set('imageAlts', undefined);
       await saveProduct(product, session);
+      if (existing) await enqueueUnusedMedia(productMediaUrls(existing).difference(productMediaUrls(product)), session);
       await applyStockMovements([{ product: product._id, delta: stock - oldStock }], {
         reason: 'import',
         actor: audit.who,

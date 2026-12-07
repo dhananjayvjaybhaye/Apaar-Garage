@@ -9,7 +9,7 @@ import { Product } from '../src/models/product.js';
 import { StockMovement } from '../src/models/stock-movement.js';
 import { parseProductSheet } from '../src/utils/product-sheet.js';
 import { example, sheetFor, zipFiles } from './product-import-fixtures.js';
-import { makeAdmin, shopper, startStore } from './store-fixture.js';
+import { makeAdmin, makeBuyer, startStore } from './store-fixture.js';
 
 const base = '/admin/product-imports';
 function form(name, content, options = {}) {
@@ -229,12 +229,7 @@ test('admin previews and confirms drafts, restores import idempotency, and audit
     assert.equal(draft.value.stock, 0);
     assert.equal(await Product.countDocuments({ slug: draft.value.slug }), 0);
 
-    const staff = shopper(origin);
-    await staff('/auth/register', {
-      method: 'POST',
-      status: 201,
-      body: { name: 'Staff test', email: 'staff@example.test', password: 'staff-password' },
-    });
+    const staff = await makeBuyer(origin);
     for (const path of ['/template', '/export', '/history'])
       await staff(base + path, { status: 403 });
     await staff(base + '/preview', {

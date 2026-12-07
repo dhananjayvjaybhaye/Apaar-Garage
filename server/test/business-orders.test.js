@@ -5,7 +5,7 @@ import { seedProducts } from '../scripts/products.js';
 import { Order } from '../src/models/order.js';
 import { Product } from '../src/models/product.js';
 import { StockMovement } from '../src/models/stock-movement.js';
-import { address, makeAdmin, shopper, startStore } from './store-fixture.js';
+import { address, makeAdmin, makeBuyer, startStore } from './store-fixture.js';
 
 const [car, otherCar] = seedProducts;
 const orderPath = (number) => '/orders/' + number;
@@ -33,12 +33,12 @@ test('business foundation over the storefront API', async (t) => {
     COUPONS_JSON: '[{"code":"ROUND","amountPaise":101}]',
   });
   const admin = await makeAdmin(origin);
-  const newBuyer = () => shopper(origin);
+  const newBuyer = () => makeBuyer(origin);
 
   await t.test('one buyer gets the last unit, and double submission logs one sale', async () => {
     const slug = otherCar.slug;
     await admin(productPath(slug) + '/stock', patch({ delta: 1 - (await stock(slug)) }));
-    const buyers = [newBuyer(), newBuyer()];
+    const buyers = await Promise.all([newBuyer(), newBuyer()]);
     await Promise.all(buyers.map((buyer) => add(buyer, slug)));
     const claims = await Promise.all(
       buyers.map((buyer) => buyer('/orders', post({ acceptPolicies: true, address }, [201, 409]))),
@@ -49,7 +49,7 @@ test('business foundation over the storefront API', async (t) => {
     assert.equal(await movementCount(winner, 'sale'), 1);
     await admin(productPath(slug) + '/stock', patch({ delta: otherCar.stock }));
 
-    const buyer = newBuyer();
+    const buyer = await newBuyer();
     await add(buyer, car.slug);
     const body = { acceptPolicies: true, address, checkoutKey: randomUUID() };
     const results = await Promise.all([
@@ -63,7 +63,7 @@ test('business foundation over the storefront API', async (t) => {
   });
 
   await t.test('stale price or MRP is rejected, and hidden items cannot be purchased', async () => {
-    const buyer = newBuyer();
+    const buyer = await newBuyer();
     await add(buyer, car.slug);
     for (const productPatch of [{ mrp: car.price + 10 }, { price: car.price + 5 }]) {
       const { value } = await buyer('/orders/quote');
@@ -88,7 +88,7 @@ test('business foundation over the storefront API', async (t) => {
   await t.test(
     'invalid transitions are guarded and customer cancel races safely with pack',
     async () => {
-      const buyer = newBuyer();
+      const buyer = await newBuyer();
       await add(buyer, car.slug);
       const number = await place(buyer);
       await admin(adminPath(number) + '/status', patch({ status: 'shipped' }, 409));
@@ -107,11 +107,11 @@ test('business foundation over the storefront API', async (t) => {
   );
 
   await t.test('a refused parcel has its invoice and resalable stock restored once', async () => {
-    const buyer = newBuyer();
+    const buyer = await newBuyer();
     await add(buyer, car.slug);
     const number = await place(buyer);
     const packingPath = adminPath(number) + '/packing-slip';
-    await buyer(packingPath, { status: 401 });
+    await buyer(packingPath, { status: 403 });
     const { value: packingSlip } = await admin(packingPath);
     assert.equal(packingSlip.orderNumber, number);
     const { phone: _phone, ...packingAddress } = address;
@@ -138,7 +138,7 @@ test('business foundation over the storefront API', async (t) => {
     assert.equal(invoice.items[0].sku, car.sku);
     assert.equal(invoice.items[0].mrpPaise, (car.price + 10) * 100);
     assert.ok(!JSON.stringify(invoice).includes('costPrice'));
-    await newBuyer()(orderPath(number) + '/invoice', { status: 404 });
+    await (await newBuyer())(orderPath(number) + '/invoice', { status: 404 });
     await admin(adminPath(number) + '/status', patch({ status: 'cancelled' }, 409));
     await buyer(orderPath(number) + '/cancel', post({}, 409));
     await admin(
@@ -161,7 +161,7 @@ test('business foundation over the storefront API', async (t) => {
   });
 
   await t.test('partial returns honor snapshot, condition and refund cap', async () => {
-    const buyer = newBuyer();
+    const buyer = await newBuyer();
     await add(buyer, car.slug, 2);
     await add(buyer, otherCar.slug);
     const { value: quote } = await buyer('/orders/quote?coupon=ROUND');
@@ -178,7 +178,7 @@ test('business foundation over the storefront API', async (t) => {
       snapshot.items.reduce((total, item) => total + item.taxPaise, 0),
       quote.taxPaise,
     );
-    assert.equal(snapshot.policyAcceptance.version, 'store-policies-v1');
+    assert.equal(snapshot.policyAcceptance.version, 'store-policies-v2');
     assert.ok(snapshot.policyAcceptance.at instanceof Date);
     await advance(admin, number, 'confirmed', 'packed', 'shipped', 'delivered');
     await admin(adminPath(number) + '/payment', patch({ paymentStatus: 'collected' }));
@@ -239,7 +239,7 @@ test('business foundation over the storefront API', async (t) => {
       invoiceLine.quantity * invoiceLine.unitPricePaise - invoiceLine.discountPaise,
     );
     assert.equal((await buyer(path)).value.items.length, 2);
-    await newBuyer()(path, { status: 404 });
+    await (await newBuyer())(path, { status: 404 });
     await Order.updateOne(
       { number },
       { $set: { 'shipment.deliveredAt': new Date('2000-01-01Z') } },
@@ -253,7 +253,7 @@ test('business foundation over the storefront API', async (t) => {
   await t.test(
     'concurrent dispatches allocate distinct, consecutive invoices and a single invoice per order',
     async () => {
-      const buyers = [newBuyer(), newBuyer(), newBuyer()];
+      const buyers = await Promise.all([newBuyer(), newBuyer(), newBuyer()]);
       const numbers = await Promise.all(
         buyers.map(async (buyer) => {
           await add(buyer, otherCar.slug);

@@ -1,5 +1,7 @@
 import {
   generalFields,
+  genericNameFor,
+  moreDetailsFields,
   metadataFields,
   rcFields,
   type ProductStatus,
@@ -18,6 +20,7 @@ export interface AdminProductSummary {
   slug: string;
   name: string;
   sku?: string;
+  deletionReason?: string | null;
   image?: string;
   productType: string;
   category: string;
@@ -37,6 +40,7 @@ export interface AdminProductPage {
 export interface AdminProductRecord extends Record<string, unknown> {
   slug: string;
   status: ProductStatus;
+  deletionReason?: string | null;
   stock: number;
   images: string[];
   imageAlts?: string[];
@@ -49,6 +53,7 @@ export type DraftFields = Record<string, string>;
 const fields = [
   ...generalFields.flatMap((group) => group.fields),
   ...rcFields.fields,
+  ...moreDetailsFields.fields,
   ...metadataFields.fields,
 ];
 
@@ -63,13 +68,20 @@ export function draftFields(
     stock: '0',
     batteryIncluded: 'false',
     readyToRun: 'false',
+    imported: 'false',
+    hasLithiumBattery: 'false',
+    genericName: genericNameFor('car'),
   };
   if (!product) return defaults;
   return Object.fromEntries(
     fields.flatMap(({ key }) => {
       const value = key.startsWith('dimensionsMm.')
         ? product.dimensionsMm?.[key.split('.')[1]]
-        : product[key];
+        : key === 'imported'
+          ? product[key] ?? Boolean(product['importerName'] || product['importerAddress'])
+          : key === 'genericName' && !filledOnly
+            ? product[key] || genericNameFor(String(product['category'] ?? ''))
+            : product[key];
       if (filledOnly && value == null) return [];
       return [
         [
@@ -113,7 +125,7 @@ export function productPayload(
       continue;
     }
     if (!value) {
-      payload[key] = editing ? null : undefined;
+      payload[key] = key === 'genericName' ? genericNameFor(draft['category']) || undefined : editing ? null : undefined;
     } else if (key === 'boxContents' || key === 'tags') {
       payload[key] = value
         .split('\n')

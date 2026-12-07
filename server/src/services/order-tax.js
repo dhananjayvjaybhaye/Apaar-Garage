@@ -1,4 +1,5 @@
 import { basisPointsPerPercent, basisPointsPerWhole } from '../config/business.js';
+import { stateKey } from '../utils/indian-states.js';
 
 function roundedShare(amount, part, whole) {
   if (!whole) return 0;
@@ -18,8 +19,6 @@ function allocateDiscount(items, subtotal, discount) {
     return { ...item, discountPaise, taxablePaise: lineGross - discountPaise, taxPaise: 0 };
   });
 }
-
-const normalizeState = (state) => state.trim().toLowerCase().replace(/\s+/g, ' ');
 
 function applyRate(lines, gstRatePercent) {
   const denominator = basisPointsPerWhole + Math.round(gstRatePercent * basisPointsPerPercent);
@@ -52,7 +51,7 @@ export function priceOrderTax(cart, seller, destinationState) {
   if (!seller.gstRegistered) return { items, taxBreakup };
 
   const groups = Map.groupBy(items, (item) => item.gstRatePercent);
-  const inState = normalizeState(seller.state) === normalizeState(destinationState);
+  const inState = stateKey(seller.state) === stateKey(destinationState);
   for (const [gstRatePercent, lines] of groups) {
     const { taxable, tax } = applyRate(lines, gstRatePercent);
     const cgstPaise = inState ? Math.floor(tax / 2) : 0;

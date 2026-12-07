@@ -1,7 +1,6 @@
 <main class="admin-panel-stack">
   <header class="admin-header">
     <h1>Ticket details</h1>
-    <a class="secondary-button" routerLink="/admin/support">Back to support</a>
   </header>
   @if (action.error()) { <p class="error-text" role="alert">{{ action.error() }}</p> }
   @if (action.notice()) { <p role="status">{{ action.notice() }}</p> }
@@ -23,10 +22,6 @@
           @if (ticket.resolvedAt) { <p>Resolved {{ ticket.resolvedAt | date: 'medium' : '+0530' }} IST</p> }
         </div>
       </div>
-      @if (ticket.actions.nextStatus; as status) {
-        <p><button class="primary-button" type="button" [disabled]="action.busy() || resource.isLoading()"
-          (click)="update({ status })">{{ transitions[status] }}</button></p>
-      }
     </section>
     <section class="admin-box">
       <h2>Conversation</h2>
@@ -46,7 +41,7 @@
             <textarea #message [appFieldControl]="field" required maxlength="2000"
               [disabled]="action.busy() || resource.isLoading()"></textarea>
           </app-form-field>
-          <button class="primary-button" type="submit" [disabled]="action.busy() || resource.isLoading()">Add reply</button>
+          <app-form-actions><button actionPrimary class="primary-button" type="submit" [disabled]="action.busy() || resource.isLoading()">Add reply</button></app-form-actions>
         </form>
       }
     </section>
@@ -55,4 +50,11 @@
     <p class="error-text" role="alert">{{ error() }}</p>
     <button type="button" class="secondary-button" (click)="resource.reload()">Retry</button>
   }
+  <app-form-actions>
+    <a class="secondary-button" routerLink="/admin/support">Back to support</a>
+    @if (resource.hasValue() ? resource.value().actions.nextStatus : null; as status) {
+      <button class="success-button" actionPrimary type="button" [disabled]="action.busy() || resource.isLoading()"
+        (click)="update({ status })">{{ transitions[status] }}</button>
+    }
+  </app-form-actions>
 </main>

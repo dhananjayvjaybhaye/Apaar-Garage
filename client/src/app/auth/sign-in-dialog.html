@@ -1,0 +1,73 @@
+<dialog #modal class="sign-in-dialog" aria-labelledby="sign-in-title" (close)="signIn.close()">
+  <header>
+    <h2 id="sign-in-title">Sign in or create account</h2>
+    <button class="ghost-button close-button" type="button" aria-label="Close sign-in" (click)="modal.close()">✕</button>
+  </header>
+
+  @switch (stage()) {
+    @case ('email') {
+      @if (auth.optionsPending()) {
+        <p role="status">Loading sign-in options…</p>
+      } @else if (!auth.googleAvailable() && !auth.emailOtpAvailable()) {
+        <p role="status">Sign-in is temporarily unavailable. Try again shortly.</p>
+      } @else {
+        <label class="remember-device">
+          <input #remember type="checkbox" [checked]="rememberDevice()" (change)="rememberDevice.set(remember.checked)" />
+          Remember this device for 60 days
+        </label>
+        @if (auth.googleAvailable() && !linkGoogle()) {
+          <app-google-button [rememberDevice]="rememberDevice()" (signedIn)="signedIn()" (emailProof)="proveGoogleEmail($event)" />
+          @if (auth.emailOtpAvailable()) { <p class="separator">or use email</p> }
+        }
+        @if (auth.emailOtpAvailable()) {
+          @if (linkGoogle()) {
+            <p role="status">Confirm your email with a code to connect your Google sign-in.</p>
+          } @else {
+            <p>Enter your email to receive a one-time sign-in code.</p>
+          }
+          <form (submit)="send($event)" novalidate>
+            <app-form-field #field controlId="buyer-sign-in-email" label="Email address" [required]="true"
+              [error]="email.touched && email.invalid ? 'Enter a valid email address.' : undefined">
+              <input #emailInput [appFieldControl]="field" type="email" autocomplete="email" maxlength="254" [formControl]="email" />
+            </app-form-field>
+            @if (error(); as details) { <p class="error-text" role="alert">{{ details }}</p> }
+            <app-form-actions>
+              <button actionPrimary class="primary-button" type="submit" [disabled]="!!busy() || (quotaReached() && cooldown.seconds() > 0)">
+                {{ busy() === 'send' ? 'Sending code…' : 'Send code' }}
+              </button>
+            </app-form-actions>
+          </form>
+        }
+      }
+      <p class="privacy-note">See how your account details are used in the
+        <a routerLink="/policies/privacy" target="_blank" rel="noopener">privacy policy</a>.
+      </p>
+    }
+    @case ('code') {
+      <p>Enter the code for <strong>{{ destination() }}</strong>. It expires after 10 minutes.</p>
+      <p role="status">{{ message() }}</p>
+      <form (submit)="verify($event)" novalidate>
+        <app-otp-input [disabled]="!!busy()" (codeChange)="code.set($event)" />
+        @if (error(); as details) { <p class="error-text" role="alert">{{ details }}</p> }
+        <app-form-actions>
+          <button class="ghost-button" type="button" [disabled]="!!busy()" (click)="changeEmail()">
+            {{ quotaReached() && auth.googleAvailable() ? 'Use Google instead' : 'Change email' }}
+          </button>
+          <button class="secondary-button" type="button" [disabled]="!!busy() || cooldown.seconds() > 0" (click)="send()">
+            {{ cooldown.seconds() ? 'Resend in ' + cooldown.seconds() + 's' : 'Resend code' }}
+          </button>
+          <button actionPrimary class="primary-button" type="submit" [disabled]="!!busy()">
+            {{ busy() === 'verify' ? 'Checking code…' : 'Verify code' }}
+          </button>
+        </app-form-actions>
+      </form>
+    }
+    @case ('profile') {
+      <h3>Finish your profile</h3>
+      <app-buyer-profile
+        [suggestedName]="auth.user()?.picture ? auth.user()?.name ?? '' : ''"
+        [suggestedPhone]="auth.user()?.phone ?? ''"
+        (completed)="modal.close()" />
+    }
+  }
+</dialog>

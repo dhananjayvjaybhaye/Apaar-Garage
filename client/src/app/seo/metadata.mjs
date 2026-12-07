@@ -46,7 +46,7 @@ const privatePages = {
   '/newsletter/unsubscribe': ['Newsletter unsubscribe', 'Manage your Apaar Garage newsletter subscription.'],
   '/account/privacy': ['Account privacy', 'Manage your Apaar Garage account data.'],
   '/login': ['Sign in', 'Sign in to access your account and order history.'],
-  '/register': ['Create an account', 'Create an account to save your wishlist and track orders.'],
+  '/signup': ['Create account', 'Create an Apaar Garage account to save your models and orders.'],
   '/cart': ['Your cart', 'Review your selected models and quantities before checkout.'],
   '/checkout': [
     'Checkout',

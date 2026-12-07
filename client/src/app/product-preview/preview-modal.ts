@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { DOCUMENT, CurrencyPipe } from '@angular/common';
 import {
   afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DestroyRef, ElementRef,
@@ -18,7 +19,7 @@ import { previewImageSizes } from './prefetch-product-media';
 
 @Component({
   selector: 'app-preview-modal',
-  imports: [CurrencyPipe, RouterLink, ProductMedia, StockAlert],
+  imports: [FormActions, CurrencyPipe, RouterLink, ProductMedia, StockAlert],
   templateUrl: './preview-modal.html',
   styleUrl: './preview-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

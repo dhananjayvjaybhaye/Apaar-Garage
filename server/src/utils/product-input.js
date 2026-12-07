@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { productImageLimit } from '../config/admin-panel.js';
 import { productMetadataLimits as metadata } from '../config/product-metadata.js';
 import { productBusinessInput } from './product-business-input.js';
 import { publicationIssues, validRupeeAmount } from './product-compliance.js';
@@ -41,7 +42,7 @@ const common = z.object({
   price: z.number().refine(validRupeeAmount, 'Enter a nonnegative price with up to two decimals.'),
   stock: whole,
   warrantyDays: whole.optional(),
-  images: z.array(text).nonempty('Add at least one product image.'),
+  images: z.array(text).max(productImageLimit, 'Use up to 8 product images.'),
   imageAlts: z.array(z.string().trim().max(220)).optional(),
   glbUrl: text.optional(),
   description: text,
@@ -77,7 +78,6 @@ export const productFields = z.discriminatedUnion('productType', [
     skillLevel: z.enum(skillLevels),
     recommendedAge: z.int().min(1).max(maxRecommendedAge),
     readyToRun: z.boolean(),
-    warrantyDays: whole,
     boxContents: z.array(text).nonempty('List at least one item included in the box.'),
   }),
 ]);

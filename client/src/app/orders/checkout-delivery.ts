@@ -2,12 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { AuthStore } from '../auth/auth-store';
 import { CheckoutAddress } from './checkout-address';
-import { deliveryDebounceMs, pinPattern } from './checkout.config';
+import { deliveryDebounceMs } from './checkout.config';
+import { pincodePattern } from '../addresses/address';
 import type { OrderQuote } from './orders-api';
 
 @Injectable()
 export class CheckoutDelivery {
+  private readonly auth = inject(AuthStore);
   private readonly http = inject(HttpClient);
   private readonly address = inject(CheckoutAddress);
   readonly coupon = signal('');
@@ -17,16 +20,16 @@ export class CheckoutDelivery {
   private readonly requestedPin = toSignal(
     this.address.form.controls.pincode.valueChanges.pipe(
       debounceTime(deliveryDebounceMs),
-      map((pin) => (pinPattern.test(pin) ? pin : '')),
+      map((pin) => (pincodePattern.test(pin) ? pin : '')),
       distinctUntilChanged(),
     ),
     { initialValue: '' },
   );
   private readonly deliveryPin = computed(() =>
-    pinPattern.test(this.currentPin()) ? this.currentPin() : '',
+    pincodePattern.test(this.currentPin()) ? this.currentPin() : '',
   );
   private readonly quoteRequest = rxResource({
-    params: () => ({ pin: this.requestedPin(), coupon: this.coupon() }),
+    params: () => this.auth.user()?.phone && !this.auth.user()?.profileRequired ? ({ pin: this.requestedPin(), coupon: this.coupon() }) : undefined,
     stream: ({ params: { pin, coupon } }) =>
       this.http
         .get<OrderQuote | { empty: true }>('/api/orders/quote', {

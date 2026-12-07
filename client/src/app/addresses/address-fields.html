@@ -1,0 +1,47 @@
+<div [formGroup]="form()">
+  <app-form-field #pin [controlId]="prefix() + '-pincode'" label="Pincode" [required]="true"
+    hint="Enter 6 digits to find your delivery location." [error]="error('pincode')">
+    <input [appFieldControl]="pin" formControlName="pincode" autocomplete="shipping postal-code"
+      inputmode="numeric" maxlength="6" required (input)="findPin($event)" />
+  </app-form-field>
+  @if (postal.error()) {
+    <p class="location-status" role="status">Postal suggestions are unavailable. Choose Other to enter details.
+      <button class="secondary-button" type="button" (click)="postal.reload()">Retry lookup</button>
+    </p>
+  }
+  <div class="form-grid-container">
+    <div class="form-grid form-grid-compact">
+      @for (field of locations; track field.key) {
+        <div>
+          <app-form-field #location [controlId]="prefix() + '-' + field.key" [label]="field.label" [required]="true"
+            [error]="choice(field.key) === other ? undefined : error(field.key)">
+            <app-combobox #select [appFieldControl]="location" [value]="choice(field.key)" required
+              (change)="setChoice(field.key, select.value)" (blur)="form().controls[field.key].markAsTouched()">
+              <app-option value="" [selected]="!choice(field.key)" [label]="'Select ' + (field.label.toLowerCase())" />
+              @for (item of options()[field.key]; track item) {
+                <app-option [value]="item" [selected]="choice(field.key) === item" [label]="(item)" />
+              }
+              <app-option [value]="other" [selected]="choice(field.key) === other" label="Other" />
+            </app-combobox>
+          </app-form-field>
+          @if (choice(field.key) === other) {
+            <app-form-field class="manual-field" #manualInput [controlId]="prefix() + '-' + field.key + '-other'"
+              [label]="field.label + ' (enter manually)'" [required]="true" [error]="error(field.key)">
+              <input [appFieldControl]="manualInput" [formControlName]="field.key" required
+                [attr.autocomplete]="'shipping ' + field.autocomplete" [attr.maxlength]="field.max" />
+            </app-form-field>
+          }
+        </div>
+      }
+      @for (field of fields; track field.key) {
+        <app-form-field #detail [controlId]="prefix() + '-' + field.key" [label]="field.label"
+          [class.form-field-wide]="field.key === 'street' || field.key === 'landmark'" [required]="field.key !== 'landmark'"
+          [error]="error(field.key)">
+          <input [appFieldControl]="detail" [formControlName]="field.key" [type]="field.key === 'phone' ? 'tel' : 'text'"
+            [attr.autocomplete]="'shipping ' + field.autocomplete" [attr.maxlength]="field.max"
+            [attr.aria-required]="field.key !== 'landmark'" />
+        </app-form-field>
+      }
+    </div>
+  </div>
+</div>

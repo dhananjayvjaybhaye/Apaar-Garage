@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seedProducts } from '../../server/scripts/products.js';
-import { address, makeAdmin, shopper } from '../../server/test/store-fixture.js';
+import { address, makeAdmin, makeBuyer } from '../../server/test/store-fixture.js';
 import { openAdminPreview } from './admin-preview.mjs';
 import { eventually, openFormBrowser } from './form-browser.mjs';
 
@@ -14,9 +14,8 @@ const post = (body, status = 200) => ({ method: 'POST', body, status });
 test('remaining admin pages load and provide working operation forms', { timeout: 110_000 }, async (t) => {
   const { site, api } = await openAdminPreview(t);
   const admin = await makeAdmin(api);
-  const buyer = shopper(api);
   const email = 'browser-operations@example.test';
-  await buyer('/auth/register', post({ name: 'Operations Buyer', email, password: 'sample-password' }, 201));
+  const buyer = await makeBuyer(api, { name: 'Operations Buyer', email });
   const [product] = seedProducts;
   await buyer('/cart/items', post({ slug: product.slug, quantity: 1 }));
   const { value: { orderNumber } } = await buyer('/orders', post({ acceptPolicies: true, address }, 201));
@@ -41,8 +40,15 @@ test('remaining admin pages load and provide working operation forms', { timeout
   async function set(id, value, event = 'input') {
     const target = field(id);
     await waitFor(id, `!!${target} && !${target}.matches(':disabled')`);
-    await run(`(() => { const input = ${target}; input.value = ${JSON.stringify(value)};
-      input.dispatchEvent(new Event(${JSON.stringify(event)}, { bubbles: true })); })()`);
+    if (await run(target + '.getAttribute("role") === "combobox"')) {
+      await run(target + '.click()');
+      const option = `[...document.querySelectorAll('[role="option"]')].find(option => option.dataset.optionValue === ${JSON.stringify(value)})`;
+      await waitFor(value, '!!' + option);
+      await run(option + '.click()');
+    } else {
+      await run(`(() => { const input = ${target}; input.value = ${JSON.stringify(value)};
+        input.dispatchEvent(new Event(${JSON.stringify(event)}, { bubbles: true })); })()`);
+    }
   }
   async function click(label) {
     const target = button(label);
@@ -61,6 +67,31 @@ test('remaining admin pages load and provide working operation forms', { timeout
   await set('admin-password', 'sample-password');
   await click('Sign in');
   await waitFor('admin dashboard', 'location.pathname === "/admin"');
+  await waitFor('ECharts sales chart', `[...document.querySelectorAll('.dashboard-panel')]
+    .some(panel => panel.querySelector('h3').textContent === 'Sales trend' && panel.querySelector('app-admin-chart svg'))`);
+  await waitFor('local environment badge', `document.querySelector('.admin-sidebar .admin-environment')?.textContent === 'Local'`);
+  await waitText('Owner');
+  await waitFor('notification counter', `!!document.querySelector('.notification-count')`);
+  await run(`document.querySelector('.admin-notifications summary').click()`);
+  await waitText('Acknowledgement deadline');
+  await waitText('New order');
+  await run(`document.querySelector('.admin-notifications summary').click()`);
+  await run(`document.querySelector('[aria-label="Collapse sidebar"]').click()`);
+  assert.ok(await run(`document.querySelector('.admin-layout').classList.contains('admin-icon-sidebar')`));
+  await run(`document.querySelector('.admin-density').click()`);
+  assert.ok(await run(`document.querySelector('.admin-layout').classList.contains('admin-compact')`));
+  await run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }))`);
+  await waitFor('command palette', `document.querySelector('.admin-command')?.open`);
+  await run(`(() => {
+    const input = document.getElementById('workspace-search');
+    input.value = ${JSON.stringify(orderNumber)};
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await waitFor('matching order in command palette', `[...document.querySelectorAll('.admin-command [role="option"]')]
+    .some(option => option.querySelector('span').textContent === ${JSON.stringify(orderNumber)})`);
+  assert.equal(await run('document.activeElement?.id'), 'workspace-search');
+  await browser.pressKey('Enter');
+  await waitFor('command result', 'location.pathname === ' + JSON.stringify(orderPath));
 
   await page('returns');
   await waitText(orderNumber);

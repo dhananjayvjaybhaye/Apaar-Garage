@@ -6,7 +6,7 @@
       [attr.aria-activedescendant]="visible() && results().items[active()] ? 'search-option-' + active() : null"
       placeholder="Search diecast and RC" maxlength="80" [value]="text()" autocomplete="off"
       (focus)="open.set(true)" (input)="update($any($event.target).value)" (keydown)="keys($event)" />
-    <button type="submit" aria-label="Search"><span class="icon icon-search" aria-hidden="true"></span></button>
+    <app-form-actions compact><button actionPrimary type="submit" aria-label="Search"><span class="icon icon-search" aria-hidden="true"></span></button></app-form-actions>
   </form>
   @if (visible()) {
     <div class="suggestions">

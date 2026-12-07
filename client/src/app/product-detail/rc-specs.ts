@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { StoreInformation } from '../store-footer/store-info';
 import { categoryLabels, type RcProduct } from '../catalog/product';
 
 @Component({
@@ -23,9 +24,11 @@ import { categoryLabels, type RcProduct } from '../catalog/product';
 })
 export class RcSpecs {
   readonly product = input.required<RcProduct>();
+  private readonly store = inject(StoreInformation);
 
   protected readonly rows = computed(() => {
     const item = this.product();
+    const warranty = item.warrantyDays ?? this.store.data()?.defaultWarrantyDays;
     return [
       { label: 'Type', icon: '◆', value: categoryLabels[item.category] },
       { label: 'Brand', icon: '◆', value: item.brand },
@@ -41,7 +44,7 @@ export class RcSpecs {
       { label: 'Skill level', icon: '▲', value: item.skillLevel },
       { label: 'Recommended age', icon: '○', value: `${item.recommendedAge}+` },
       { label: 'Ready to run', icon: '✓', value: item.readyToRun ? 'Yes' : 'No' },
-      { label: 'Warranty', icon: '◇', value: item.warrantyDays ? `${item.warrantyDays} days` : 'No warranty listed' },
+      { label: 'Warranty', icon: '◇', value: warranty ? `${warranty} days` : 'No warranty listed' },
     ].filter(({ value }) => value);
   });
 }

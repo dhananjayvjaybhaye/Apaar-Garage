@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { signInBuyer } from './google-fixture.js';
 import { PassThrough, Writable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
@@ -41,8 +42,8 @@ test('only the terminal service can create or promote an administrator', async (
   const origin = await startStore(t);
   const browser = shopper(origin);
   const customer = { email, password: 'ordinary-customer-password', name: 'Existing Customer' };
-  await browser('/auth/register', post({ ...customer, role: 'admin' }, 400));
-  await browser('/auth/register', post(customer, 201));
+  await browser('/auth/register', post({ ...customer, role: 'admin' }, 404));
+  await signInBuyer(browser, customer);
   const previous = await User.findOne({ email }).lean();
   assert.equal(previous.role, 'customer');
   for (const path of [
@@ -66,8 +67,7 @@ test('only the terminal service can create or promote an administrator', async (
   assert.notEqual(promoted.passwordHash, password);
   assert.equal(await bcrypt.compare(password, promoted.passwordHash), true);
   await browser('/admin/settings', { status: 401 });
-  await browser('/auth/login', post({ email, password: customer.password }, 401));
-  await browser('/auth/login', post({ email, password }));
+  await browser('/auth/login', post({ email, password }, 404));
   await browser('/admin/settings', { status: 401 });
   await browser('/auth/admin/login', post({ email, password }));
   await browser('/admin/settings');

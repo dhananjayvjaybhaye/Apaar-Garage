@@ -22,6 +22,8 @@
       @if (item.category === 'car' || item.category === 'truck' || item.category === 'rc-car' || item.category === 'rc-truck') {
         <span class="photo-wheel-pair" aria-hidden="true"><i></i><i></i></span>
       }
+    } @else {
+      <span class="product-photo-placeholder">No photo available</span>
     }
     @if (item.scale) { <span class="scale">{{ item.scale }}</span> }
     <span class="tags">

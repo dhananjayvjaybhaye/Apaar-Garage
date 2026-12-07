@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { AmbientVisible } from '../motion/ambient-visible';
 import { Magnetic } from '../motion/magnetic';
 import { CurrencyPipe } from '@angular/common';
@@ -31,7 +32,7 @@ type Section = (typeof sections)[number];
 
 @Component({
   selector: 'app-product-detail',
-  imports: [AmbientVisible, Magnetic, CurrencyPipe, RouterLink, ProductMedia, WishlistButton, StockAlert, DeliveryCheck, ProductRecommendations, ShopState, ProductReviews, StarSummary, RcSpecs, ProductDisclosures],
+  imports: [FormActions, AmbientVisible, Magnetic, CurrencyPipe, RouterLink, ProductMedia, WishlistButton, StockAlert, DeliveryCheck, ProductRecommendations, ShopState, ProductReviews, StarSummary, RcSpecs, ProductDisclosures],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

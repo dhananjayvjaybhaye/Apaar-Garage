@@ -45,8 +45,8 @@
     @if (error()) {
       <p class="error-text" role="alert">{{ error() }}</p>
     }
-    <button class="secondary-button" type="submit" [disabled]="adjusting()">
+    <app-form-actions><button actionPrimary class="secondary-button" type="submit" [disabled]="adjusting()">
       Record adjustment
-    </button>
+    </button></app-form-actions>
   </form>
 </section>

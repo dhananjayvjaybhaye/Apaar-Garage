@@ -1,3 +1,4 @@
+import { FormActions } from '../../ui/button/form-actions';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
@@ -15,7 +16,7 @@ interface BlockedContact {
 const endpoint = '/api/admin/blocked-contacts';
 
 @Component({
-  imports: [DatePipe, FieldControl, FormField, AdminPager],
+  imports: [FormActions, DatePipe, FieldControl, FormField, AdminPager],
   templateUrl: './admin-blocked-contacts.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

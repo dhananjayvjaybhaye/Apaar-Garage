@@ -104,7 +104,7 @@
       </div>
 
       <div class="media-stack">
-        <app-product-media [product]="product" />
+        <app-product-media [product]="product" initialMode="photos" />
         <section class="information">
           <div
             #tabList
@@ -197,6 +197,7 @@
       }
     </div>
     <app-product-recommendations [product]="product" />
+    <app-form-actions><a class="secondary-button" routerLink="/catalog">Continue shopping</a></app-form-actions>
   } @else {
     <h1>Product unavailable</h1>
     <app-shop-state

@@ -1,3 +1,4 @@
+import { FormActions } from '../../ui/button/form-actions';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormField, FieldControl } from '../../ui/form-field/form-field';
 import { Toasts } from '../../ui/toasts';
@@ -8,7 +9,7 @@ import type { AdminProductRecord } from './admin-product-types';
 
 @Component({
   selector: 'app-admin-product-stock',
-  imports: [FormField, FieldControl],
+  imports: [FormActions, FormField, FieldControl],
   templateUrl: './admin-product-stock.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

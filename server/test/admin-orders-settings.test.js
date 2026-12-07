@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { signInBuyer } from './google-fixture.js';
 import { test } from 'node:test';
 import { parse } from 'csv-parse/sync';
 import { seedProducts } from '../scripts/products.js';
@@ -18,6 +19,7 @@ const put = (body, status) => write('PUT', body, status);
 
 async function order(origin, shipping = address) {
   const buyer = shopper(origin);
+  await signInBuyer(buyer);
   await buyer('/cart/items', post({ slug: product.slug, quantity: 1 }));
   const { value } = await buyer('/orders', post({ acceptPolicies: true, address: shipping }, 201));
   return base + '/' + value.orderNumber;
@@ -40,7 +42,7 @@ test('admin Orders and owner Settings workflows', async (t) => {
   assert.equal((await owner('/auth/admin/session')).value.canEditSettings, true);
   const visitor = shopper(origin);
   const customer = shopper(origin);
-  await customer('/auth/register', post({ name: 'Shopper', email: 'buyer@example.test', password: 'sample-password' }, 201));
+  await signInBuyer(customer, { name: 'Shopper', email: 'buyer@example.test' });
 
   await t.test('order search, combined filters, sorting, pagination and safe CSV', async () => {
     const result = await order(origin);
@@ -51,7 +53,7 @@ test('admin Orders and owner Settings workflows', async (t) => {
       ...original,
       number: 'AG-' + String(index + 1).padStart(14, '0'),
       createdAt: new Date(Date.UTC(2026, 0, 2, 17, 30) + index * 60_000),
-      address: { ...address, pincode: '411999', fullName: candidates[index] ?? 'Other Customer' },
+      address: { ...address, pincode: '411002', fullName: candidates[index] ?? 'Other Customer' },
       totalPaise: 10_000 + index,
       status: index === 0 ? 'delivered' : 'placed',
       risk: { flags: index === 1 ? ['repeated_undelivered'] : [] },
@@ -64,7 +66,7 @@ test('admin Orders and owner Settings workflows', async (t) => {
     }
     assert.equal((await staff(base + '?q=' + encodeURIComponent('.*'))).value.total, 0);
     assert.equal((await staff(base + '?from=2026-01-03&to=2026-01-02', { status: 400 })).status, 400);
-    const filter = '?q=411999&from=2026-01-02&to=2026-01-02&sort=highest';
+    const filter = '?q=411002&from=2026-01-02&to=2026-01-02&sort=highest';
     const pages = await Promise.all([staff(base + filter), staff(base + filter + '&page=2')]);
     assert.equal(pages[0].value.totalPages, 2);
     assert.equal(pages[0].value.items.length, 20);

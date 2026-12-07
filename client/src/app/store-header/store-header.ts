@@ -9,6 +9,8 @@ import { categoryLabels, rcCategories } from '../catalog/product';
 import { GarageSound } from '../ui/garage-sound';
 import { StoreHeaderSize } from './store-header-size';
 import { BrandLogo } from '../ui/brand-logo';
+import { BuyerSignIn } from '../auth/buyer-sign-in';
+import { GoogleIdentity } from '../auth/google-identity';
 
 @Component({
   selector: 'app-store-header',
@@ -21,6 +23,8 @@ export class StoreHeader {
   protected readonly rcLinks = rcCategories.map((category) => ({ category, label: categoryLabels[category] }));
   protected readonly sound = inject(GarageSound);
   protected readonly auth = inject(AuthStore);
+  protected readonly signIn = inject(BuyerSignIn);
+  private readonly google = inject(GoogleIdentity);
   protected readonly signingOut = signal(false);
   protected readonly error = signal('');
 
@@ -46,6 +50,7 @@ export class StoreHeader {
     this.signingOut.set(true);
     try {
       await this.auth.logout();
+      this.google.disableAutoSelect();
     } catch (error) {
       this.error.set(apiMessage(error, 'Could not sign out. Try again.'));
     } finally {

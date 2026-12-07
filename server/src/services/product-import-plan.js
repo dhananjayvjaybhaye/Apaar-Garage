@@ -78,6 +78,7 @@ async function planRow(row, state) {
   };
   if (state.applied.has(row.receipt)) return { ...display, status: 'unchanged', errors: [] };
   const errors = [...row.errors];
+  if (existing?.trashedAt) errors.push({ field: 'sku', message: 'Restore this product from Trash before importing changes.' });
   if (!sku || !skuPattern.test(sku))
     errors.push({ field: 'sku', message: 'Enter a valid SKU to import this product.' });
   if (state.repeatedSkus.has(sku))

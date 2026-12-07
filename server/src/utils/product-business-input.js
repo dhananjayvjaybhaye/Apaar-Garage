@@ -24,6 +24,7 @@ export const productBusinessInput = {
   countryOfOrigin: text,
   manufacturerName: text,
   manufacturerAddress: text,
+  imported: z.boolean().optional(),
   importerName: text,
   importerAddress: text,
   genericName: text,

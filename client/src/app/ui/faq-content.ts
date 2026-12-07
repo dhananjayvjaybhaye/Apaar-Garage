@@ -36,7 +36,7 @@ export const questions: readonly FaqEntry[] = [
     id: 'tracking',
     question: 'Where can I track or cancel my order?',
     answer:
-      'Use the tracking link on the confirmation page. For guest orders, use the browser where you placed the order. You can cancel while the order is placed or confirmed.',
+      'Sign in and open the tracking link from your order history. Contact customer care for help with older guest orders. You can cancel while the order is placed or confirmed.',
     link: { path: '/orders', label: 'Order history' },
   },
   {

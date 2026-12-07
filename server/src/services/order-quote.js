@@ -37,7 +37,7 @@ async function readCartProducts(user, session) {
     ...publicProductFilter(),
     _id: { $in: lines.map((line) => line.product) },
   })
-    .select('slug name price stock sku hsnCode gstRatePercent mrp returnWindowDays')
+    .select('slug name price stock sku category hsnCode gstRatePercent mrp returnWindowDays')
     .session(session)
     .lean();
   return {
@@ -64,6 +64,7 @@ function priceOrderItem(line, product, options) {
     quantity: line.quantity,
     unitPricePaise,
     sku: product.sku,
+    category: product.category,
     hsn: product.hsnCode,
     gstRatePercent: product.gstRatePercent ?? 0,
     mrpPaise: toPaise(product.mrp ?? product.price),
@@ -112,7 +113,7 @@ function createQuoteHash(user, options, shippingPaise, discount, items) {
 export async function quoteCart(
   user,
   options,
-  { session = null, pin, guest = false, coupon, customerKey, accountKey } = {},
+  { session = null, pin, coupon, customerKey, accountKey } = {},
 ) {
   const { lines, productsById } = await readCartProducts(user, session);
   const items = lines.map((line) =>
@@ -124,7 +125,6 @@ export async function quoteCart(
   const delivery = quoteDelivery(options, pin, subtotalPaise);
   const discount = await discountFor({
     user,
-    guest,
     coupon,
     customerKey,
     accountKey,

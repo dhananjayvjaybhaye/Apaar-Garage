@@ -15,15 +15,15 @@ const page = z
 
 export async function getReviews(req, res) {
   const reviews = await listReviews(req.params.slug, validate(page, req.query.page));
-  res.set('Cache-Control', 'public, no-cache').json(reviews);
+  res.json(reviews);
 }
 
 export async function getReviewAccess(req, res) {
-  const access = await reviewAccess(req.params.slug, res.locals.shopper);
+  const access = await reviewAccess(req.params.slug, res.locals.user._id);
   res.set('Cache-Control', 'no-store').json(access);
 }
 
 export async function postReview(req, res) {
-  const review = await submitReview(req.params.slug, res.locals.shopper, validate(body, req.body));
+  const review = await submitReview(req.params.slug, res.locals.user._id, validate(body, req.body));
   res.set('Cache-Control', 'no-store').status(201).json(review);
 }

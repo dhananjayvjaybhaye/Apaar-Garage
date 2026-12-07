@@ -1,3 +1,4 @@
+import { FormActions } from '../../ui/button/form-actions';
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -22,7 +23,7 @@ interface TicketDetail extends TicketSummary {
 }
 
 @Component({
-  imports: [DatePipe, RouterLink, FieldControl, FormField, AdminDeadline],
+  imports: [FormActions, DatePipe, RouterLink, FieldControl, FormField, AdminDeadline],
   templateUrl: './admin-ticket-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

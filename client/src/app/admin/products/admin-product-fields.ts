@@ -1,5 +1,7 @@
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { categoriesFor, type Field, type Group } from './admin-products.config';
+import { categoriesFor, type Field, type Group, type ProductEditorSettings } from './admin-products.config';
 import { FormField, FieldControl } from '../../ui/form-field/form-field';
 import { focusFieldLink } from '../../ui/form-field/focus-field-link';
 import { errorTarget, fieldId, validationGroup } from './product-validation';
@@ -8,7 +10,7 @@ import type { AdminProductIssue, DraftFields } from './admin-product-types';
 
 @Component({
   selector: 'app-admin-product-fields',
-  imports: [FormField, FieldControl],
+  imports: [AppSelect, SelectOption, FormField, FieldControl],
   templateUrl: './admin-product-fields.html',
   styleUrl: './admin-products.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,6 +19,7 @@ export class AdminProductFields {
   readonly group = input.required<Group>();
   readonly draft = input.required<DraftFields>();
   readonly editing = input(false);
+  readonly settings = input<ProductEditorSettings>();
   readonly prefilled = input<ReadonlySet<string>>(new Set());
   readonly issues = input<AdminProductIssue[]>([]);
   readonly blurred = output<string>();
@@ -46,6 +49,26 @@ export class AdminProductFields {
     { value: 'true', label: 'Yes' },
     { value: 'false', label: 'No' },
   ];
+
+  protected visible(field: Field) {
+    const { key } = field;
+    const draft = this.draft();
+    if (key === 'stock') return !this.editing();
+    if (key === 'gstRatePercent' || key === 'hsnCode') return this.settings()?.gstRegistered === true;
+    if (key.startsWith('importer')) return draft['imported'] === 'true';
+    if (key.startsWith('manufacturer')) return draft['imported'] !== 'true';
+    if (['batteryWh', 'shippingNote', 'batteryType', 'batteryIncluded', 'chargeTime'].includes(key))
+      return draft['hasLithiumBattery'] === 'true';
+    return true;
+  }
+
+  protected hint(field: Field) {
+    const settings = this.settings();
+    const value = field.key === 'lowStockThreshold' ? settings?.defaultLowStockThreshold
+      : field.key === 'returnWindowDays' ? settings?.defaultReturnWindowDays
+      : field.key === 'warrantyDays' ? settings?.defaultWarrantyDays : undefined;
+    return value === undefined ? field.hint : 'Leave blank to use the store default (' + value + ').';
+  }
 
   protected required(field: Field) {
     return field.required === true || field.required === this.draft()['productType'];

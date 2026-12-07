@@ -35,11 +35,12 @@
       </button>
       @if (auth.user(); as user) {
         <span class="account-name" [title]="user.name">{{ user.name }}</span>
+        @if (user.profileRequired) {
+          <button class="secondary-button login finish-profile" type="button" aria-haspopup="dialog" (click)="signIn.open($event)">Finish profile</button>
+        }
         <button class="secondary-button login" type="button" [disabled]="signingOut()" (click)="logout()">Sign out</button>
-      } @else if (auth.status() === 'checking') {
-        <span class="secondary-button login header-login account-placeholder" aria-hidden="true">Sign in</span>
       } @else {
-        <a appMagnetic class="secondary-button login header-login" routerLink="/login">Sign in</a>
+        <button class="secondary-button login" type="button" aria-haspopup="dialog" (click)="signIn.open($event)">Sign in</button>
       }
       <a appMagnetic class="secondary-button header-wishlist" routerLink="/wishlist" aria-label="Wishlist"><span aria-hidden="true">♡</span></a>
       <app-mini-cart />

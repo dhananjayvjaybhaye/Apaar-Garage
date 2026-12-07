@@ -1,8 +1,9 @@
 export interface AdminMetrics {
+  emailQuota?: { sent: number; held: number; limit: number; resetAt: string; warning: boolean; blocked: boolean };
   ownerWarning?: string | null;
   counts: {
     ordersToConfirm: number;
-    codToCollect: number;
+    codToCollect?: number;
     riskOrders: number;
     undelivered: number;
     openReturns: number;
@@ -10,9 +11,36 @@ export interface AdminMetrics {
     lowStock: number;
     soldOut: number;
   };
-  sales: { date: string; totalPaise: number }[];
+  analytics?: DashboardAnalytics;
+  sales?: { date: string; totalPaise: number }[];
   topSellers: { slug: string; name: string; quantity: number }[];
 }
+
+export interface DashboardPoint { name: string; value: number }
+export interface DashboardComparison { current: number; previous: number }
+export interface DashboardTrend {
+  date: string;
+  orders: number;
+  awaiting: number;
+  returns: number;
+  sales?: number;
+  averageOrderValue?: number;
+  cod?: number;
+}
+
+export interface DashboardAnalytics {
+  period: { from: string; to: string; previousFrom: string; previousTo: string };
+  kpis: Partial<Record<DashboardMetric, DashboardComparison>>;
+  trend: DashboardTrend[];
+  statuses: DashboardPoint[];
+  categories: DashboardPoint[];
+  products: (DashboardPoint & { slug: string })[];
+  funnel: DashboardPoint[];
+  heatmap: { day: number; hour: number; value: number }[];
+}
+
+export type DashboardMetric =
+  'sales' | 'orders' | 'averageOrderValue' | 'cod' | 'awaiting' | 'returnRate' | 'refusedRate' | 'lowStock';
 
 export interface AuditEntry {
   _id: string;
@@ -45,6 +73,7 @@ const actionLabels: Record<string, string> = {
   'product.status_changed': 'Product status changed',
   'product.duplicated': 'Product duplicated',
   'order.status_changed': 'Order status changed',
+  'order.address_updated': 'Delivery address updated',
   'order.payment_collected': 'COD recorded as collected',
   'order.refund_recorded': 'Refund recorded',
   'order.return_changed': 'Return updated',

@@ -67,6 +67,8 @@ export const settingGroups: SettingGroup[] = [
       { key: 'deliveryEstimate', label: 'Default delivery estimate', required: true },
       { key: 'invoicePrefix', label: 'Invoice prefix', maxLength: 5, pattern: '[A-Za-z0-9]{1,5}' },
       { key: 'firstOrderDiscountPercent', label: 'First-order discount (%)', type: 'integer', min: 0, max: 100, required: true },
+      { key: 'defaultLowStockThreshold', label: 'Default low-stock threshold', type: 'integer', min: 0, required: true },
+      { key: 'defaultWarrantyDays', label: 'Default warranty (days)', type: 'integer', min: 0, max: 3650, required: true },
       { key: 'defaultReturnWindowDays', label: 'Return window (days)', type: 'integer', min: 0, max: 365, required: true },
     ],
   },
@@ -117,7 +119,7 @@ export function settingsFieldName(group: string | undefined, key: string) {
 
 export function formatSetting(settings: StoreSettings, group: string | undefined, field: SettingField) {
   const value = group ? (settings[group] as FieldValues)?.[field.key] : settings[field.key];
-  if (value == null) return '';
+  if (value == null) return field.key === 'defaultLowStockThreshold' ? '5' : field.key === 'defaultWarrantyDays' ? '0' : '';
   if (field.type !== 'money') return String(value);
   return inputRupees(value as number);
 }

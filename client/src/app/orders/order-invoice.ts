@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -5,12 +6,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ShopLoading, ShopState } from '../ui/shop-state';
+import { AddressDisplay } from '../addresses/address-display';
+import type { AddressView } from '../addresses/address';
 import { BrandLogo } from '../ui/brand-logo';
 
 interface Invoice {
   invoiceType: 'tax_invoice' | 'bill_of_supply';
   invoiceNumber: string;
   issuedAt: string;
+  address?: AddressView;
   seller: { name: string; address?: string; state: string; gstin?: string };
   items: {
     slug: string;
@@ -36,7 +40,7 @@ interface Invoice {
 
 @Component({
   selector: 'app-order-invoice',
-  imports: [CurrencyPipe, DatePipe, RouterLink, ShopLoading, ShopState, BrandLogo],
+  imports: [FormActions, CurrencyPipe, DatePipe, RouterLink, ShopLoading, ShopState, BrandLogo, AddressDisplay],
   template: `
     <main class="container invoice" [class.print-document]="invoice.hasValue()">
       @if (invoice.hasValue()) {
@@ -48,6 +52,10 @@ interface Invoice {
         <p>{{ bill.seller.address }} {{ bill.seller.state }}</p>
         @if (bill.seller.gstin) {
           <p>GSTIN {{ bill.seller.gstin }}</p>
+        }
+        @if (bill.address; as address) {
+          <h2>Delivery address</h2>
+          <app-address-display [address]="address" />
         }
         <h2>Items</h2>
         <ul>
@@ -87,7 +95,6 @@ interface Invoice {
         <p>
           <strong>Order total {{ bill.totalPaise / paisePerRupee | currency: 'INR' }}</strong>
         </p>
-        <button class="secondary-button no-print" type="button" (click)="print()">Print invoice</button>
       } @else {
         <h1>Order invoice</h1>
         @if (invoice.isLoading()) {
@@ -101,11 +108,16 @@ interface Invoice {
           />
         }
       }
-      @if (number(); as orderNumber) {
-        <a class="secondary-button no-print" [routerLink]="[adminInvoice ? '/admin/orders' : '/track-order', orderNumber]"
-          >{{ adminInvoice ? 'Back to order' : 'Back to tracking' }}</a
-        >
-      }
+      <app-form-actions class="no-print">
+        @if (number(); as orderNumber) {
+          <a class="secondary-button" [routerLink]="[adminInvoice ? '/admin/orders' : '/track-order', orderNumber]">
+            {{ adminInvoice ? 'Back to order' : 'Back to tracking' }}
+          </a>
+        }
+        @if (invoice.hasValue()) {
+          <button actionPrimary class="primary-button" type="button" (click)="print()">Print invoice</button>
+        }
+      </app-form-actions>
     </main>
   `,
   styles: `

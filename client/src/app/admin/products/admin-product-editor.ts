@@ -1,3 +1,6 @@
+import { AppButton } from '../../ui/button/button';
+import { ProductDeleteDialog, type ProductDeletionTarget } from './product-delete-dialog';
+import { FormActions } from '../../ui/button/form-actions';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -35,6 +38,9 @@ import {
   categoriesFor,
   checklistDelayMs,
   generalFields,
+  genericNameFor,
+  moreDetailsFields,
+  type ProductEditorSettings,
   type ProductStatus,
   metadataFields,
   productApi,
@@ -52,6 +58,9 @@ import {
 @Component({
   selector: 'app-admin-product-editor',
   imports: [
+    FormActions,
+    ProductDeleteDialog,
+    AppButton,
     CurrencyPipe,
     DecimalPipe,
     RouterLink,
@@ -78,9 +87,14 @@ export class AdminProductEditor {
       initialValue: null,
     },
   );
+  protected readonly canDelete = () => this.api.can('products.delete');
+  protected readonly deletionTarget = signal<ProductDeletionTarget | null>(null);
+  protected readonly deletionOpen = signal(false);
   protected readonly editing = computed(() => Boolean(this.slug()));
   protected readonly groups = generalFields;
   protected readonly metadata = metadataFields;
+  protected readonly moreDetails = moreDetailsFields;
+  protected readonly editorSettings = signal<ProductEditorSettings | undefined>(undefined);
   protected readonly productsPath = adminProductPath;
   protected readonly rcFields = rcFields;
   protected readonly label = (key: string) => validationGroup(key)?.label ?? productLabel(key);
@@ -140,7 +154,7 @@ export class AdminProductEditor {
 
   protected fillFromFile(data: Partial<AdminProductRecord>) {
     const { patch, images, filled } = prefillPatch(data, this.fields()['productType']);
-    this.fields.update((values) => ({ ...values, ...patch }));
+    this.fields.update((values) => this.categoryDefaults(values, patch));
     if (images) this.images.set(images);
     if (data.glbUrl) this.glb.set(data.glbUrl);
     this.prefilled.set(filled);
@@ -148,10 +162,27 @@ export class AdminProductEditor {
   }
 
   private setProduct(product?: AdminProductRecord) {
+    this.deletionTarget.set(product ? {
+      slug: product.slug, name: String(product['name']), sku: product['sku'] as string | undefined,
+      status: product.status, deletionReason: product.deletionReason,
+    } : null);
     this.fields.set(draftFields(product));
     this.imageUrl.set('');
     this.images.set(draftImages(product) ?? []);
     this.glb.set(product?.glbUrl ?? '');
+  }
+
+  protected async deletionChanged(action: 'deleted' | 'archived') {
+    if (action === 'archived') {
+      if (this.dirty()) {
+        this.fields.update((fields) => ({ ...fields, status: 'archived' }));
+        this.remember();
+      }
+      await this.load(this.slug());
+      return;
+    }
+    this.initialValues.set(this.snapshot());
+    await this.navigation.cancel();
   }
 
   protected retry() {
@@ -169,18 +200,17 @@ export class AdminProductEditor {
     this.validation.reset();
     this.prefilled.set(new Set());
     try {
-      const product = slug
-        ? await this.api.request<AdminProductRecord>(
-            'GET',
-            productApi + '/' + encodeURIComponent(slug),
-          )
-        : undefined;
+      const [product, settings] = await Promise.all([
+        slug ? this.api.request<AdminProductRecord>('GET', productApi + '/' + encodeURIComponent(slug)) : undefined,
+        this.api.request<ProductEditorSettings>('GET', productApi + '/config/editor'),
+      ]);
       if (current !== this.revision) return;
+      this.editorSettings.set(settings);
       this.setProduct(product);
       this.initialValues.set(this.snapshot());
       const draft = this.drafts.read(this.account, slug);
       if (draft) {
-        this.fields.set(draft.fields);
+        this.fields.set(this.categoryDefaults(this.fields(), draft.fields));
         this.images.set(draft.images);
         this.glb.set(draft.glb);
         this.imageUrl.set(draft.imageUrl);
@@ -243,9 +273,17 @@ export class AdminProductEditor {
     this.remember();
   }
 
+  private categoryDefaults(previous: Record<string, string>, patch: Record<string, string>) {
+    const next = { ...previous, ...patch };
+    if (!Object.hasOwn(patch, 'genericName') && (!previous['genericName'] ||
+      previous['genericName'] === genericNameFor(previous['category']))) {
+      next['genericName'] = genericNameFor(next['category']);
+    }
+    return next;
+  }
+
   protected edit({ key, value }: { key: string; value: string }) {
-    this.fields.update((previous) => ({
-      ...previous,
+    this.fields.update((previous) => this.categoryDefaults(previous, {
       [key]: value,
       ...(key === 'productType' && { category: categoriesFor(value)[0].value }),
     }));

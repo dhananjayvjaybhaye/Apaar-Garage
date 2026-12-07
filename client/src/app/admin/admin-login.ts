@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { FormField, FieldControl } from '../ui/form-field/form-field';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { adminDashboardPath, adminProductEditorReturn } from './admin.config';
 
 @Component({
   selector: 'app-admin-login',
-  imports: [FormField, FieldControl, RouterLink, AdminTotpSetup, BrandLogo],
+  imports: [FormActions, FormField, FieldControl, RouterLink, AdminTotpSetup, BrandLogo],
   templateUrl: './admin-login.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

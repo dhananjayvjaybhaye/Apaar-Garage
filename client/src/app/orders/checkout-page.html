@@ -1,5 +1,20 @@
 <main class="container checkout">
-  @if (delivery.emptyCart()) {
+  @if (auth.status() === 'checking') {
+    <h1>Checkout</h1>
+    <p role="status">Checking sign-in…</p>
+  } @else if (!auth.user()) {
+    <a routerLink="/cart">Back to cart</a>
+    <h1>Sign in to check out</h1>
+    <p>Sign in to place your order. Your cart will follow you to your account.</p>
+    <button type="button" class="primary-button" aria-haspopup="dialog" (click)="signIn.open($event)">Sign in</button>
+  } @else if (auth.user()?.profileRequired) {
+    <h1>Finish your profile</h1>
+    <p>Add your name and mobile number to continue with checkout.</p>
+    <button type="button" class="primary-button" aria-haspopup="dialog" (click)="signIn.open($event)">Finish profile</button>
+  } @else if (!auth.user()?.phone) {
+    <h1>Add your mobile number</h1>
+    <app-buyer-phone />
+  } @else if (delivery.emptyCart()) {
     <h1>Your cart is empty</h1>
     <app-shop-state
       title="Find something for your garage"
@@ -11,33 +26,24 @@
   } @else {
     <a routerLink="/cart">Back to cart</a>
     <h1>Checkout</h1>
-    @if (auth.status() === 'signed-out') {
-      <p>
-        Checking out as a guest.
-        <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }">Sign in</a> to use saved
-        addresses and order history.
-      </p>
-    }
-
     <div class="checkout-grid">
       <section appReveal [gentleReveal]="true" class="panel">
         <h2>Shipping address</h2>
         @if (shipping.addresses.hasValue() && shipping.addresses.value().length) {
           <app-form-field #savedField controlId="checkout-saved-address" label="Saved address" class="saved-address">
-            <select
+            <app-combobox
               #saved [appFieldControl]="savedField"
               (change)="shipping.applyAddress(saved.value)"
               [disabled]="submit.placing()"
             >
-              <option value="">Choose an address</option>
+              <app-option value="" label="Other (enter an address)" />
               @for (entry of shipping.addresses.value(); track entry.id) {
-                <option [value]="entry.id">
-                  {{ entry.addressLine1 }}, {{ entry.city }} {{ entry.pincode }}
-                </option>
+                <app-option [value]="entry.id" [label]="(shipping.label(entry))" />
               }
-            </select>
+            </app-combobox>
           </app-form-field>
         }
+        <p><a routerLink="/account/addresses">Manage saved addresses</a></p>
         <form
           #checkoutForm
           [formGroup]="shipping.form"
@@ -45,45 +51,18 @@
           novalidate
         >
           <fieldset [disabled]="submit.placing()">
-            <div class="form-grid-container fields">
-              <div class="form-grid form-grid-compact">
-                @for (field of fields; track field.key) {
-                  <app-form-field #shippingField [controlId]="'shipping-' + field.key" [label]="field.label"
-                    [class.form-field-wide]="field.wide" [required]="field.key !== 'addressLine2'"
-                    [hint]="field.hint" [error]="shipping.fieldError(field.key) || undefined">
-                    <input [appFieldControl]="shippingField" [formControlName]="field.key"
-                      [attr.autocomplete]="'shipping ' + field.autocomplete"
-                      [type]="field.key === 'phone' ? 'tel' : 'text'" [attr.inputmode]="field.mode ?? null"
-                      [attr.maxlength]="field.max" [attr.aria-required]="field.key !== 'addressLine2'" />
-                  </app-form-field>
-                }
-              </div>
-              <p class="country"><span>Country</span><strong>India</strong></p>
-            </div>
-            @if (auth.user()) {
-              <label class="save-address"
-                ><input type="checkbox" [formControl]="shipping.saveAddress" /> Save this address
-                for future orders</label
-              >
+            @if (shipping.legacyLine(); as legacy) {
+              <p>Complete the missing fields. Previous address: {{ legacy }}</p>
             }
-            @if (!auth.user() && delivery.quote()?.emailUpdates) {
-              <app-form-field #emailField controlId="order-email" label="Email for order updates (optional)"
-                class="order-email" [error]="shipping.email.touched && shipping.email.invalid ? 'Enter a valid email address.' : undefined">
-                <input
-                  [appFieldControl]="emailField"
-                  type="email"
-                  autocomplete="email"
-                  inputmode="email"
-                  maxlength="254"
-                  [formControl]="shipping.email"
-                />
-              </app-form-field>
-            }
+            <app-address-fields [form]="shipping.form" prefix="shipping" [version]="shipping.version()" />
+            <p class="country"><span>Country</span><strong>India</strong></p>
+            <label class="save-address"><input type="checkbox" [formControl]="shipping.saveAddress" /> Save this address for future orders</label>
           </fieldset>
           <div class="place">
             <p class="kicker">Cash on Delivery</p>
             <p>Pay in cash when your order arrives.</p>
             <p>We may call or message you on WhatsApp to confirm your order.</p>
+            @if (delivery.quote()?.emailUpdates) { <p>Order updates will go to {{ auth.user()?.email }}.</p> }
             <p>If you can’t accept delivery, cancel before packing or contact customer care. Refused or unreachable COD parcels may be returned to the seller, and repeated failed deliveries may limit future COD orders.</p>
             <div class="policy-consent">
               <label class="save-address" for="checkout-policies">
@@ -93,7 +72,7 @@
                   [attr.aria-invalid]="shipping.acceptPolicies.touched && shipping.acceptPolicies.invalid ? 'true' : null"
                   [attr.aria-describedby]="shipping.acceptPolicies.touched && shipping.acceptPolicies.invalid ? 'checkout-policies-error checkout-policy-links' : 'checkout-policy-links'"
                 />
-                I agree to the store terms and policies.
+                I agree to the store terms and policies. The store may use my delivery details to fulfil this order.
               </label>
               <p id="checkout-policy-links">
                 <a routerLink="/policies/terms" target="_blank" rel="noopener">Terms</a> ·
@@ -109,7 +88,10 @@
             @if (submit.error()) {
               <p role="alert" class="error-text">{{ submit.error() }}</p>
             }
-            <button
+            @if (submit.queued()) {
+              <p role="status">We’ll place your order when delivery is updated.</p>
+            }
+            <app-form-actions><button actionPrimary
               appMagnetic
               class="primary-button"
               type="submit"
@@ -121,10 +103,7 @@
               } @else {
                 {{ submit.placing() ? 'Placing order…' : 'Place Order (Cash on Delivery)' }}
               }
-            </button>
-            @if (submit.queued()) {
-              <p role="status">We’ll place your order when delivery is updated.</p>
-            }
+            </button></app-form-actions>
           </div>
         </form>
       </section>

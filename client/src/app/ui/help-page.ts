@@ -1,3 +1,6 @@
+import { FormActions } from './button/form-actions';
+import { AppSelect } from './select/select';
+import { SelectOption } from './select/select-option';
 import { FormField, FieldControl } from './form-field/form-field';
 import { Magnetic } from '../motion/magnetic';
 import { Reveal } from '../reveal';
@@ -17,7 +20,7 @@ import { TicketStatus } from './ticket-status';
 
 @Component({
   selector: 'app-help-page',
-  imports: [FormField, FieldControl, Magnetic, Reveal, Tilt, FaqList, ReactiveFormsModule, TicketStatus, RouterLink, DatePipe],
+  imports: [FormActions, AppSelect, SelectOption, FormField, FieldControl, Magnetic, Reveal, Tilt, FaqList, ReactiveFormsModule, TicketStatus, RouterLink, DatePipe],
   templateUrl: './help-page.html',
   styleUrl: './help-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

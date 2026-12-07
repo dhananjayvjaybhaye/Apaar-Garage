@@ -34,7 +34,7 @@
     </div>
     <div>
       <dt>Warranty</dt>
-      <dd>{{ item.warrantyDays == null ? 'Warranty details to be supplied' : item.warrantyDays === 0 ? 'No warranty listed' : (item.warrantyDays + ' days') }}</dd>
+      <dd>{{ warrantyDays() == null ? 'Warranty details to be supplied' : warrantyDays() === 0 ? 'No warranty listed' : (warrantyDays() + ' days') }}</dd>
     </div>
     <div>
       <dt>Return window</dt>

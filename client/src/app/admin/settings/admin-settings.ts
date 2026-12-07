@@ -1,3 +1,8 @@
+import { AppButton } from '../../ui/button/button';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormActions } from '../../ui/button/form-actions';
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { apiMessage } from '../../api-message';
@@ -11,7 +16,7 @@ import {
 const settingsApi = '/api/admin/settings';
 
 @Component({
-  imports: [FieldControl, FormField, AdminDeliveryRules],
+  imports: [FormActions, AppButton, NgTemplateOutlet, AppSelect, SelectOption, FieldControl, FormField, AdminDeliveryRules],
   templateUrl: './admin-settings.html',
   styleUrl: './admin-settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,7 +35,11 @@ export class AdminSettings {
   protected readonly issues = signal<Record<string, string>>({});
   protected readonly rules = signal<DeliveryRuleRow[]>([]);
   protected readonly registered = signal(false);
-  protected readonly groups = settingGroups;
+  protected readonly advancedGroups = settingGroups.filter(({ key }) => key === 'risk' || key === 'policyDetails');
+  protected readonly basicGroups = settingGroups.filter((group) => !this.advancedGroups.includes(group));
+  protected readonly advancedErrors = computed(() =>
+    Object.keys(this.issues()).some((key) => /^(?:risk|policyDetails)(?:\.|$)/.test(key)),
+  );
   protected readonly fieldName = settingsFieldName;
   protected readonly display = formatSetting;
 

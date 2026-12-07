@@ -23,12 +23,12 @@
             <input [appFieldControl]="phoneField" type="tel" inputmode="numeric" autocomplete="tel-national" formControlName="phone" required />
           </app-form-field>
           <app-form-field #topicField controlId="support-category" label="Topic" [required]="true">
-            <select [appFieldControl]="topicField" formControlName="category" required>
-        <option value="order">Order</option><option value="delivery">Delivery</option>
-        <option value="return">Return</option><option value="product">Product</option>
-        <option value="payment">Payment</option><option value="privacy">Privacy</option>
-        <option value="grievance">Grievance</option>
-            </select>
+            <app-select [appFieldControl]="topicField" formControlName="category" required>
+        <app-option value="order" label="Order" /><app-option value="delivery" label="Delivery" />
+        <app-option value="return" label="Return" /><app-option value="product" label="Product" />
+        <app-option value="payment" label="Payment" /><app-option value="privacy" label="Privacy" />
+        <app-option value="grievance" label="Grievance" />
+            </app-select>
           </app-form-field>
           <app-form-field #orderField controlId="support-order" label="Order number (optional)"
             [error]="fieldError('orderNumber', 'Enter the order number from your confirmation.')">
@@ -52,7 +52,7 @@
         }
       </div>
       @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
-      <button appMagnetic type="submit" class="primary-button" [disabled]="sending()">{{ sending() ? 'Sending…' : error() ? 'Try again' : 'Send message' }}</button>
+      <app-form-actions><button actionPrimary appMagnetic type="submit" class="primary-button" [disabled]="sending()">{{ sending() ? 'Sending…' : error() ? 'Try again' : 'Send message' }}</button></app-form-actions>
     </form>
   </section>
   <app-ticket-status [ticketNumber]="receipt()?.ticketNumber ?? ''" />

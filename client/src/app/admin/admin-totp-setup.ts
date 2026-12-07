@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { FormField, FieldControl } from '../ui/form-field/form-field';
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { apiMessage } from '../api-message';
@@ -6,7 +7,7 @@ import { adminAuthApi } from './admin.config';
 
 @Component({
   selector: 'app-admin-totp-setup',
-  imports: [FormField, FieldControl],
+  imports: [FormActions, FormField, FieldControl],
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -52,9 +53,9 @@ import { adminAuthApi } from './admin.config';
             maxlength="6"
           />
           </app-form-field>
-          <button type="submit" class="primary-button" [disabled]="busy()">
+          <app-form-actions><button actionPrimary type="submit" class="primary-button" [disabled]="busy()">
             Enable authenticator
-          </button>
+          </button></app-form-actions>
         </form>
       } @else {
         <button type="button" class="primary-button" [disabled]="busy()" (click)="begin()">

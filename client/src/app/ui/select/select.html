@@ -1,0 +1,45 @@
+<ng-content />
+<button #trigger type="button" class="select-trigger" role="combobox"
+  [id]="controlId()" [disabled]="isDisabled()" [attr.aria-label]="accessibleName() + ': ' + text()"
+  [attr.aria-expanded]="openState()" [attr.aria-controls]="openState() ? boxId + (mobile() ? '-sheet' : '') : null"
+  [attr.aria-haspopup]="openState() && mobile() ? 'dialog' : 'listbox'"
+  [attr.aria-required]="required() || null" [attr.aria-invalid]="invalid()" [attr.aria-describedby]="description()"
+  (click)="open()" (keydown)="keydown($event)" (blur)="!openState() && touch()">
+  <span>{{ text() }}</span><span aria-hidden="true" class="select-chevron"></span>
+</button>
+@if (custom()) {
+  <label class="select-other" [for]="controlId() + '-other'">Other {{ accessibleName() }}</label>
+  <input [id]="controlId() + '-other'" class="select-other" [value]="value" [disabled]="isDisabled()"
+    [attr.aria-required]="required() || null" [attr.aria-invalid]="invalid()" [attr.aria-describedby]="description()"
+    (input)="commit($any($event.target).value)" (change)="$event.stopPropagation()" (blur)="touch()" />
+}
+<input class="select-proxy" type="text" tabindex="-1" aria-hidden="true" autocomplete="off"
+  [attr.name]="name() || null" [value]="value" [required]="required()" [disabled]="isDisabled()"
+  (invalid)="invalidSubmit($event)" />
+@if (missing()) { <span class="shared-field-error" [id]="boxId + '-required'">Choose an option or enter a value.</span> }
+
+<ng-template #panel>
+  <section class="select-panel" [class.select-sheet]="mobile()" [id]="mobile() ? boxId + '-sheet' : null"
+    [attr.role]="mobile() ? 'dialog' : null" [attr.aria-modal]="mobile() || null"
+    [attr.aria-label]="mobile() ? accessibleName() : null" tabindex="-1" [cdkTrapFocus]="mobile()">
+    @if (mobile()) {
+      <div class="select-sheet-header">
+        <strong>{{ accessibleName() }}</strong>
+        <button type="button" class="ghost-button" (click)="close()">Close</button>
+      </div>
+    }
+    @if (hasSearch()) {
+      <input #search class="select-search" type="search" [value]="query()" autocomplete="off"
+        [attr.aria-label]="'Search ' + accessibleName()" placeholder="Search options"
+        (input)="query.set(search.value)" (keydown)="searchKey($event)" />
+    }
+    <ul cdkListbox cdkListboxUseActiveDescendant [id]="boxId" [attr.aria-label]="accessibleName()"
+      [cdkListboxValue]="selectedIndices()" (cdkListboxValueChange)="pick($event.value[0])"
+      (keydown)="chooseCurrent($event)">
+      @for (option of visible(); track option.index) {
+        <li [cdkOption]="option.index" [cdkOptionDisabled]="option.disabled" [attr.data-option-value]="optionAttribute(option.value)" [attr.data-option-index]="option.index" (click)="pick(option.index)">{{ option.label }}</li>
+      }
+    </ul>
+    @if (!visible().length) { <p role="status" class="select-no-results">No matches</p> }
+  </section>
+</ng-template>

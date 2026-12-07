@@ -20,7 +20,7 @@
         hint="Leave blank if you haven’t enrolled an authenticator yet.">
         <input #code [appFieldControl]="codeField" type="text" autocomplete="one-time-code" maxlength="40" />
       </app-form-field>
-      <button type="submit" class="primary-button" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+      <app-form-actions><button actionPrimary type="submit" class="primary-button" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button></app-form-actions>
     </form>
   }
   @if (error()) { <p role="alert" class="error-text">{{ error() }}</p> }

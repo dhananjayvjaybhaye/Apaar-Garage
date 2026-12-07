@@ -1,0 +1,19 @@
+:host {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-block: .9rem 0;
+}
+:host > div { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+:host > div:empty { display: none; }
+.actions-danger { order: 0; }
+.actions-secondary { order: 1; }
+:host:has(> .actions-secondary:not(:empty), > .actions-primary:not(:empty)) .actions-danger:not(:empty) {
+  padding-inline-end: .7rem; border-inline-end: 1px solid var(--line);
+}
+.actions-primary { order: 2; margin-inline-start: auto; }
+:host([compact]) { display: inline-flex; margin: 0; vertical-align: middle; }
+@media (max-width: 42rem) {
+  :host { display: flex; flex-direction: column; align-items: stretch; reading-flow: flex-visual; }
+  :host > div { flex-direction: column; align-items: stretch; }
+  .actions-primary { order: -1; margin-inline-start: 0; }
+  .actions-danger { order: 3; padding-inline-end: 0 !important; border-inline-end: 0 !important; }
+  :host([compact]) > div { flex-direction: row; }
+}

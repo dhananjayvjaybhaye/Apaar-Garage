@@ -61,9 +61,18 @@ export async function mountAdmin<T>(
   }
 
   function field(selector: string, value: string, event = 'input') {
-    const control = find<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector);
-    control.value = value;
-    control.dispatchEvent(new Event(event, { bubbles: true }));
+    const control = find<HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement>(selector);
+    if (control.getAttribute('role') === 'combobox') {
+      control.click();
+      fixture.detectChanges();
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+        .find((item) => item.dataset['optionValue'] === value);
+      expect(option, value).toBeTruthy();
+      option!.click();
+    } else {
+      control.value = value;
+      control.dispatchEvent(new Event(event, { bubbles: true }));
+    }
     fixture.detectChanges();
     return control;
   }

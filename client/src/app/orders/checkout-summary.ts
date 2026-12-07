@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ import { OrderTotals } from './order-totals';
 
 @Component({
   selector: 'section[appCheckoutSummary]',
-  imports: [AmbientVisible, CurrencyPipe, Reveal, RouterLink, OrderTotals],
+  imports: [FormActions, AmbientVisible, CurrencyPipe, Reveal, RouterLink, OrderTotals],
   templateUrl: './checkout-summary.html',
   styleUrl: './checkout-summary.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

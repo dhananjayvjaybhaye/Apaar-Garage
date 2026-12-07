@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { Tilt } from '../motion/tilt';
 import { Magnetic } from '../motion/magnetic';
 import { Parallax } from '../motion/parallax';
@@ -33,7 +34,7 @@ const loading: FeaturedState = { loading: true, items: [] };
 
 @Component({
   selector: 'app-home',
-  imports: [Tilt, Magnetic, Parallax, RouterLink, HomeHero, GarageIntro, CategoryStages, ProductCard, Reveal, ShopState, GarageAmbience, TrackDivider, ScrollVehicles, AmbientVisible, HomeArrivals, HomeAssurance],
+  imports: [FormActions, Tilt, Magnetic, Parallax, RouterLink, HomeHero, GarageIntro, CategoryStages, ProductCard, Reveal, ShopState, GarageAmbience, TrackDivider, ScrollVehicles, AmbientVisible, HomeArrivals, HomeAssurance],
   templateUrl: './home.html',
   styleUrls: ['./home.css', './home-motion.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

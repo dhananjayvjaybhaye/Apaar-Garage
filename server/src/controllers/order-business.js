@@ -1,4 +1,7 @@
 import { adminAudit } from '../services/audit.js';
+import { canEditOrderAddress, correctOrderAddress } from '../services/admin-order-address.js';
+import { addressLines, addressView, deliveryAddress, validateAddressLocation } from '../utils/delivery-address.js';
+import { commerceOptions } from '../services/store-settings.js';
 import { z } from 'zod';
 import { customerInvoice } from '../services/invoices.js';
 import { findCustomerOrder, ownedOrderFilter } from '../services/order-history.js';
@@ -19,7 +22,7 @@ import { auditContactView } from '../services/admin-contact-access.js';
 
 const noteInput = z.strictObject({ note });
 const orderNumber = (req) => validate(orderNumberPattern, req.params.orderNumber);
-const owned = (req, res) => ownedOrderFilter(orderNumber(req), res.locals.shopper);
+const owned = (req, res) => ownedOrderFilter(orderNumber(req), res.locals.user._id);
 
 export const orderBusiness = {
   async invoice(req, res) {
@@ -30,7 +33,7 @@ export const orderBusiness = {
   },
   async requestReturn(req, res) {
     const input = validate(returnInput, req.body);
-    const request = await requestReturn(owned(req, res), input, res.locals.shopper.id, req.ip);
+    const request = await requestReturn(owned(req, res), input, res.locals.user._id, req.ip);
     res.status(201).json(publicReturn(request));
   },
   async adminDetail(req, res, settings) {
@@ -38,12 +41,13 @@ export const orderBusiness = {
     const { risk } = await settings.read();
     const fields = [
       ...(order.address?.phone ? ['phone'] : []),
-      ...(order.address?.addressLine1 ? ['shipping address'] : []),
+      ...(addressLines(order.address).length ? ['shipping address'] : []),
     ];
     await auditContactView(req, res, order.number, fields);
     res.json({
       ...publicOrder(order),
-      address: order.address,
+      address: addressView(order.address, { withPhone: true }),
+      canEditAddress: canEditOrderAddress(order),
       items: order.items.map(({ slug, sku, name, quantity, unitPricePaise, discountPaise }) => ({
         slug, sku, name, quantity, unitPricePaise, discountPaise,
       })),
@@ -58,17 +62,24 @@ export const orderBusiness = {
       cancellation: order.cancellation,
     });
   },
+  async editAddress(req, res, options) {
+    const address = await validateAddressLocation(validate(deliveryAddress, req.body));
+    await correctOrderAddress(orderNumber(req), address, await commerceOptions(options), adminAudit(req, res));
+    res.sendStatus(204);
+  },
   async adminInvoice(req, res) {
-    res.json(await customerInvoice({ number: orderNumber(req) }));
+    const bill = await customerInvoice({ number: orderNumber(req) });
+    if (addressLines(bill.address).length) await auditContactView(req, res, bill.orderNumber + '/invoice', ['shipping address']);
+    res.json(bill);
   },
   async packingSlip(req, res) {
     const order = await findCustomerOrder({ number: orderNumber(req) });
-    const { fullName, addressLine1, addressLine2, city, state, pincode } = order.address;
-    await auditContactView(req, res, order.number + '/packing-slip', addressLine1 ? ['shipping address'] : []);
+    const address = addressView(order.address);
+    if (addressLines(address).length) await auditContactView(req, res, order.number + '/packing-slip', ['shipping address']);
     res.json({
       orderNumber: order.number,
       createdAt: order.createdAt,
-      address: { fullName, addressLine1, addressLine2, city, state, pincode },
+      address,
       items: order.items.map(({ sku, name, quantity }) => ({ sku, name, quantity })),
     });
   },

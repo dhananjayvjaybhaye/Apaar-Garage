@@ -3,18 +3,7 @@ import { notificationEvents } from '../config/store-policy.js';
 import { orderStatuses } from '../config/business.js';
 import { itemBusinessFields, orderBusinessFields } from './order-business-fields.js';
 
-const addressSchema = new mongoose.Schema(
-  {
-    fullName: { type: String, required: true },
-    phone: { type: String, required: true },
-    addressLine1: { type: String, required: true },
-    addressLine2: String,
-    city: { type: String, required: true },
-    state: { type: String, required: true },
-    pincode: { type: String, required: true },
-  },
-  { _id: false },
-);
+import { addressSchema } from './address.js';
 
 const itemSchema = new mongoose.Schema(
   {
@@ -65,9 +54,10 @@ const schema = new mongoose.Schema(
         lease: String,
         sentAt: Date,
         failedAt: Date,
+        skippedAt: Date,
       },
     ],
-    address: { type: addressSchema, required: true },
+    address: { type: addressSchema(), required: true },
     items: {
       type: [itemSchema],
       required: true,
@@ -101,6 +91,7 @@ const schema = new mongoose.Schema(
 
 schema.index({ user: 1, createdAt: -1, _id: -1 });
 schema.index({ createdAt: -1, _id: -1 });
+schema.index({ status: 1, createdAt: -1 });
 schema.index({ totalPaise: -1, _id: -1 });
 schema.index({ 'risk.phoneKey': 1, createdAt: -1 }, { sparse: true });
 schema.index({ 'risk.addressKey': 1, createdAt: -1 }, { sparse: true });
@@ -108,6 +99,8 @@ schema.index({ 'address.phone': 1, createdAt: -1 }, { sparse: true });
 schema.index({ 'address.pincode': 1, createdAt: -1 }, { sparse: true });
 schema.index({ purgeAfter: 1 }, { expireAfterSeconds: 0 });
 schema.index({ user: 1, status: 1, 'items.product': 1 });
+schema.index({ 'items.product': 1 });
+schema.index({ 'items.slug': 1 });
 schema.index({ 'emailEvents.nextAttemptAt': 1 }, { sparse: true });
 schema.index(
   { user: 1, checkoutKey: 1 },

@@ -43,7 +43,7 @@ export function createNewsletterRouter(session, secret) {
     requestLimit({ limit: 10, message: 'Too many signup requests. Try again later.' }),
     async (req, res) => {
       const input = validate(newsletterInput, req.body);
-      const user = await session.findUser(req);
+      const user = await session.findUser(req, res);
       await subscribeToNewsletter(
         input,
         user?.email === input.email ? user._id : undefined,

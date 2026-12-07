@@ -4,6 +4,7 @@ import { openCodWindowMs } from '../config/store-policy.js';
 import { BlockedContact, CodLock } from '../models/cod-risk.js';
 import { Order } from '../models/order.js';
 import { HttpError } from '../utils/http-error.js';
+import { stateKey } from '../utils/indian-states.js';
 
 const activeStatuses = ['placed', 'confirmed', 'packed', 'shipped'];
 export const blockedMessage =
@@ -16,8 +17,10 @@ export function privateKey(secret, kind, value) {
 }
 
 function addressKey(address) {
-  const street = [address.addressLine1, address.addressLine2 ?? ''].join(' ');
-  return [street, address.city, address.state, address.pincode].map((field) =>
+  const street = address.houseNumber
+    ? [address.houseNumber, address.street, address.locality].join(' ')
+    : address.legacyLine ?? [address.addressLine1, address.addressLine2].filter(Boolean).join(' ');
+  return [street, address.city, stateKey(address.state), address.pincode].map((field) =>
     (field ?? '')
       .normalize('NFKC')
       .toLowerCase()
@@ -54,8 +57,9 @@ function phoneFilter(phone, phoneKey) {
   return { $or: [{ 'risk.phoneKey': phoneKey }, { 'address.phone': phone }] };
 }
 
-async function checkOpenOrders(input, keys, policy, session, now) {
+async function checkOpenOrders(input, keys, policy, session, now, excludeOrder) {
   const open = {
+    ...(excludeOrder && { _id: { $ne: excludeOrder } }),
     paymentMethod: 'cod',
     status: { $in: activeStatuses },
     createdAt: { $gte: new Date(now - openCodWindowMs) },
@@ -119,7 +123,7 @@ async function flagRepeatedDelivery(input, keys, policy, session, now) {
   return true;
 }
 
-export async function assessCod({ user, input, keys, totalPaise, policy, session }) {
+export async function assessCod({ user, input, keys, totalPaise, policy, session, excludeOrder }) {
   const { phone, pincode } = input.address;
   if (
     await BlockedContact.exists({
@@ -132,7 +136,7 @@ export async function assessCod({ user, input, keys, totalPaise, policy, session
   )
     throw new HttpError(409, blockedMessage);
   const now = Date.now();
-  await checkOpenOrders(input, keys, policy, session, now);
+  await checkOpenOrders(input, keys, policy, session, now, excludeOrder);
   if (policy.firstOrderMaxPaise !== null && totalPaise > policy.firstOrderMaxPaise) {
     const previous = await Order.exists({
       paymentMethod: 'cod',

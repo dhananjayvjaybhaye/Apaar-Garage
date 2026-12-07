@@ -21,13 +21,14 @@ function hasSetting(value) {
   );
 }
 
-export async function launchBlockers(settings) {
+export async function launchBlockers(settings, { googleLoginEnabled, googleClientId } = {}) {
   const blockers = requiredSettings
     .filter(([group, field]) => !hasSetting(settings[group]?.[field]))
     .map(([, , label]) => label + ' is missing.');
+  if (googleLoginEnabled && !googleClientId) blockers.push('Set GOOGLE_CLIENT_ID to enable Google buyer sign-in.');
   if (!settings.invoicePrefix) blockers.push('Invoice prefix is unset.');
   if (!(await hasStoreOwner())) blockers.push('The store must have an owner.');
-  const placeholders = await Product.countDocuments({ placeholder: true, status: 'published' });
+  const placeholders = await Product.countDocuments({ placeholder: true, status: 'published', trashedAt: null });
   if (placeholders) {
     blockers.push('Hide or archive published placeholder products (' + placeholders + ').');
   }
@@ -44,7 +45,13 @@ export class LaunchCheckError extends Error {
   }
 }
 
-export async function assertProductionReady(settings) {
-  const blockers = await launchBlockers(settings);
+export const stagingLaunchWarning = 'Staging mode. Production launch checks are bypassed. Orders are test records, online payments and email delivery are disabled.';
+
+export async function assertProductionReady(settings, options) {
+  if (options?.staging) {
+    console.warn(stagingLaunchWarning);
+    return;
+  }
+  const blockers = await launchBlockers(settings, options);
   if (blockers.length) throw new LaunchCheckError(blockers);
 }

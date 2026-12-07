@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   Directive,
+  ElementRef,
+  inject,
   ViewEncapsulation,
   computed,
   input,
@@ -40,12 +42,13 @@ export class FormField {
 @Directive({
   selector: '[appFieldControl]',
   host: {
-    class: 'shared-field-control',
-    '[id]': 'field().controlId()',
-    '[attr.aria-invalid]': 'field().invalid()',
-    '[attr.aria-describedby]': 'field().describedBy()',
+    '[class.shared-field-control]': '!customControl',
+    '[attr.id]': 'customControl ? null : field().controlId()',
+    '[attr.aria-invalid]': 'customControl ? null : field().invalid()',
+    '[attr.aria-describedby]': 'customControl ? null : field().describedBy()',
   },
 })
 export class FieldControl {
+  protected readonly customControl = ['app-select', 'app-combobox'].includes(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.localName);
   readonly field = input.required<FormField>({ alias: 'appFieldControl' });
 }

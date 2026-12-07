@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { addressSchema } from './address.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -13,18 +14,15 @@ const userSchema = new mongoose.Schema(
     },
     role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
     adminAccess: { type: String, enum: ['owner', 'staff'] },
+    profilePending: Boolean,
+    profileTerms: { version: String, at: Date },
+    googleEmailProof: Boolean,
+    emailOtpVerified: Boolean,
+    googleSub: { type: String, unique: true, sparse: true },
+    picture: String,
+    phone: String,
     wishlist: { type: [String], default: [] },
-    savedAddresses: [
-      {
-        fullName: String,
-        phone: String,
-        addressLine1: String,
-        addressLine2: String,
-        city: String,
-        state: String,
-        pincode: String,
-      },
-    ],
+    savedAddresses: [addressSchema(true)],
     adminTotp: {
       type: new mongoose.Schema(
         {
@@ -38,7 +36,7 @@ const userSchema = new mongoose.Schema(
     },
     sessionVersion: { type: Number, default: 0, select: false },
     checkoutVersion: { type: Number, default: 0, select: false },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, required() { return this.role === 'admin'; }, select: false },
   },
   { timestamps: true },
 );

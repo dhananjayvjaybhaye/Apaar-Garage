@@ -72,7 +72,7 @@ export async function createOrPromoteAdministrator(
     await write();
   } catch (error) {
     if (error.code !== 11000) throw error;
-    // A concurrent public registration may have inserted this email during the upsert.
+    // A concurrent buyer sign-in may have inserted this email during the upsert.
     await write();
   }
 }

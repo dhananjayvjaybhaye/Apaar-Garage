@@ -12,13 +12,14 @@ import { SupportRequest } from '../models/support-request.js';
 import { HttpError } from '../utils/http-error.js';
 import { transaction } from './transaction.js';
 import { User } from '../models/user.js';
+import { BuyerSession } from '../models/buyer-session.js';
 
 const terminalOrders = ['delivered', 'cancelled', 'returned', 'returned_to_seller'];
 const openReturns = ['requested', 'approved', 'received'];
 
 async function findAccountData(user) {
   const [account, orders, cart, reviews, tickets, subscription] = await Promise.all([
-    User.findById(user).select('name email wishlist savedAddresses createdAt').lean(),
+    User.findById(user).select('name email googleSub picture phone profileTerms wishlist savedAddresses createdAt').lean(),
     Order.find({ user })
       .select(
         'number address items seller taxBreakup invoiceNumber invoiceType policyAcceptance status createdAt totalPaise paymentStatus paymentMethod +emailAddress',
@@ -125,7 +126,7 @@ async function scrubRelatedRecords(user, orders, at, session) {
   );
 }
 
-export function deleteAccount(user, days) {
+export function deleteAccount(user, days, proof) {
   return transaction(async (session) => {
     // The same account document is written during signed-in checkout.
     const account = await User.findOneAndUpdate(
@@ -140,6 +141,7 @@ export function deleteAccount(user, days) {
         'Remove administrator access from the server terminal before closing this account.',
       );
     }
+    if (proof.email ? account.email !== proof.email : account.googleSub !== proof.googleSub) throw new HttpError(401, 'Sign in again to close this account.');
     const orders = await Order.find({ user })
       .select('number status createdAt')
       .session(session)
@@ -159,6 +161,7 @@ export function deleteAccount(user, days) {
     const at = new Date();
     await anonymizeOrders(user, orders, at, days, session);
     await scrubRelatedRecords(user, orders, at, session);
+    await BuyerSession.deleteMany({ user }, { session });
     await User.deleteOne({ _id: user }, { session });
   });
 }

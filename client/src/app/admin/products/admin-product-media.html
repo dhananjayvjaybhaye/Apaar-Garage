@@ -7,8 +7,7 @@
       [class.prefilled-field]="prefilled().has('images')"
       controlId="product-images"
       label="Product images"
-      [required]="true"
-      hint="Add at least one image by file or URL. JPG, PNG or WebP, up to 5 MB each."
+      hint="Drop photos here or choose files. JPG, PNG or WebP, up to 5 MB each."
       [error]="issueFor(issues(), 'images')"
       class="dropzone"
       [class.drag-over]="dragOver()"
@@ -20,7 +19,7 @@
         #imageInput
         [appFieldControl]="imagesField"
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
         multiple
         [disabled]="busy()"
         (blur)="blurred.emit('images')"
@@ -51,6 +50,25 @@
   >
     Add URL
   </button>
+  <p aria-live="polite">{{ images().length }} of {{ maxImages }} images</p>
+  @if (uploads().length) {
+    <ul class="media-uploads" aria-label="Image uploads">
+      @for (upload of uploads(); track $index) {
+        <li>
+          <span>{{ upload.name }}</span>
+          @switch (upload.state) {
+            @case ('queued') { <span>Waiting</span> }
+            @case ('uploading') {
+              <progress [value]="upload.progress" max="100" [attr.aria-label]="'Uploading ' + upload.name"></progress>
+              <span>{{ upload.progress === 100 ? 'Processing…' : upload.progress + '%' }}</span>
+            }
+            @case ('done') { <span role="status">Uploaded</span> }
+            @case ('error') { <span class="error-text" role="alert">{{ upload.message }}</span> }
+          }
+        </li>
+      }
+    </ul>
+  }
   @if (images().length) {
     <ol class="media-grid">
       @for (image of images(); track $index; let i = $index) {
@@ -108,13 +126,13 @@
               </button>
             }
             <button
-              class="secondary-button"
+              class="danger-button"
               type="button"
               [disabled]="busy()"
-              [attr.aria-label]="'Remove image ' + (i + 1)"
+              [attr.aria-label]="'Delete image ' + (i + 1)"
               (click)="remove(i)"
             >
-              Remove
+              Delete image
             </button>
           </div>
         </li>

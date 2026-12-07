@@ -7,6 +7,7 @@ import { AdminSessionStore } from './admin-session-store';
 const actionLabels = new Map<string, string>([
   ...adminNavigation.map(({ permission, label }): [string, string] => [permission, 'Open ' + label]),
   ['products.write', 'Create or edit products'],
+  ['products.delete', 'Delete and restore products'],
   ['products.import', 'Import or export products'],
   ['admin-users.manage', 'Manage administrator accounts'],
 ]);

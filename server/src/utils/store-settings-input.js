@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { indianPhone } from './indian-phone.js';
+import { defaultLowStock, defaultWarrantyDays } from '../config/admin-panel.js';
 import { deliveryRule } from '../services/delivery.js';
 
 const optional = (schema) => schema.nullable().default(null);
@@ -47,6 +48,8 @@ export const settingsInput = z
       })
       .prefault({}),
     defaultReturnWindowDays: z.int().min(0).max(365),
+    defaultLowStockThreshold: z.int().nonnegative().default(defaultLowStock),
+    defaultWarrantyDays: z.int().nonnegative().max(3650).default(defaultWarrantyDays),
     codFeePaise: paise,
     codMinPaise: paise,
     codMaxPaise: optional(paise),

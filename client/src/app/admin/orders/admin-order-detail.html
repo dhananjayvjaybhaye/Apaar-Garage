@@ -1,19 +1,12 @@
 <main>
   <header class="admin-header">
     <h1>Order {{ number() }}</h1>
-    <a routerLink="/admin/orders" class="secondary-button">Back to orders</a>
   </header>
   @if (message(); as feedback) {
     <p [class.error-text]="feedback.error" [attr.role]="feedback.error ? 'alert' : 'status'">{{ feedback.message }}</p>
   }
   @if (resource.hasValue()) {
     @let order = resource.value();
-    <div class="admin-tools order-documents">
-      <a class="secondary-button" [routerLink]="['packing-slip']">Packing slip</a>
-      @if (order.invoiceNumber) {
-        <a class="secondary-button" [routerLink]="['invoice']">{{ order.invoiceType === 'tax_invoice' ? 'Tax invoice' : 'Bill of supply' }} · {{ order.invoiceNumber }}</a>
-      }
-    </div>
     @if (order.risk.flags.length) {
       <section class="admin-notice" role="status">
         <strong>Risk-flagged order</strong>
@@ -36,13 +29,16 @@
       <section class="admin-box">
         <h2>Shipping address</h2>
         @if (order.address; as address) {
-          <address>
-            <strong>{{ address.fullName }}</strong><br />
-            @if (address.addressLine1) { {{ address.addressLine1 }}<br /> }
-            @if (address.addressLine2) { {{ address.addressLine2 }}<br /> }
-            {{ address.city }} {{ address.state }} {{ address.pincode }}
-            @if (address.phone) { <br /><a [href]="'tel:' + address.phone">{{ address.phone }}</a> }
-          </address>
+          @if (order.canEditAddress && editingAddress()) {
+            <app-address-editor [initial]="address" prefix="admin-shipping" [busy]="busy()"
+              (saved)="saveAddress($event)" (cancelled)="editingAddress.set(false)" />
+          } @else {
+            <app-address-display [address]="address" />
+            @if (order.canEditAddress) {
+              <p><button class="secondary-button" type="button" [disabled]="busy()"
+                (click)="editingAddress.set(true)">Edit shipping address</button></p>
+            }
+          }
         } @else { <p>Address unavailable.</p> }
         @if (order.shipment; as shipment) {
           <h3>Shipment</h3>
@@ -99,4 +95,15 @@
     <p class="error-text" role="alert">{{ loadError() }}</p>
     <button type="button" class="secondary-button" (click)="resource.reload()">Retry</button>
   }
+  <app-form-actions>
+    <a routerLink="/admin/orders" class="secondary-button">Back to orders</a>
+    @if (resource.hasValue()) {
+      <a class="secondary-button" [routerLink]="['packing-slip']">Packing slip</a>
+    }
+    @if (resource.hasValue() && resource.value().invoiceNumber) {
+      <a actionPrimary class="primary-button" [routerLink]="['invoice']">
+        {{ resource.value().invoiceType === 'tax_invoice' ? 'Tax invoice' : 'Bill of supply' }} · {{ resource.value().invoiceNumber }}
+      </a>
+    }
+  </app-form-actions>
 </main>

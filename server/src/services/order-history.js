@@ -1,12 +1,12 @@
-// Finds orders while preserving the distinction between authenticated and guest access.
+// Finds orders belonging to the signed-in buyer.
 import { Order } from '../models/order.js';
 import { HttpError } from '../utils/http-error.js';
 import { publicOrder } from '../utils/order-response.js';
 
 const ordersPerPage = 12;
 
-export function ownedOrderFilter(orderNumber, { id, guestId }) {
-  return { number: orderNumber, user: { $in: [id, guestId].filter(Boolean) } };
+export function ownedOrderFilter(orderNumber, user) {
+  return { number: orderNumber, user };
 }
 
 export async function findCustomerOrder(filter) {

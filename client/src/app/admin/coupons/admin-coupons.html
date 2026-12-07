@@ -16,10 +16,10 @@
               pattern="[A-Za-z0-9_\-]{2,24}" maxlength="24" required />
           </app-form-field>
           <app-form-field #kind controlId="coupon-kind" label="Discount type" [required]="true">
-            <select #kindValue [appFieldControl]="kind" [value]="discount()" required
+            <app-select #kindValue [appFieldControl]="kind" [value]="discount()" required
               (change)="discount.set(kindValue.value === 'fixed' ? 'fixed' : 'percent')">
-              <option value="percent">Percentage</option><option value="fixed">Fixed amount</option>
-            </select>
+              <app-option value="percent" label="Percentage" /><app-option value="fixed" label="Fixed amount" />
+            </app-select>
           </app-form-field>
           @if (discount() === 'percent') {
             <app-form-field #percent controlId="coupon-percent" label="Percentage" unit="%" [required]="true">
@@ -52,10 +52,10 @@
           </app-form-field>
         </div>
         <p><label><input name="active" type="checkbox" [checked]="coupon?.active ?? true" /> Active</label></p>
-        <div class="admin-tools">
+        <app-form-actions class="admin-tools">
           <button class="primary-button" type="submit">Save coupon</button>
           <button class="secondary-button" type="button" (click)="editing.set(null)">Cancel</button>
-        </div>
+        </app-form-actions>
       </fieldset>
     </form>
   }

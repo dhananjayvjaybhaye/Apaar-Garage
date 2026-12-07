@@ -1,5 +1,6 @@
 <main class="container history">
   <h1>Order history</h1>
+  <p><a routerLink="/account/addresses">Saved addresses</a></p>
   @if (status()) {
     <p role="status">{{ status() }}</p>
   }
@@ -46,7 +47,7 @@
             <a class="secondary-button" [routerLink]="['/track-order', order.orderNumber]">Track order</a>
             @if (order.canCancel && confirm() !== order.orderNumber) {
               <button
-                class="secondary-button"
+                class="danger-button"
                 type="button"
                 [disabled]="busy()"
                 (click)="confirm.set(order.orderNumber)"
@@ -67,7 +68,7 @@
                 Keep order
               </button>
               <button
-                class="primary-button"
+                class="danger-button"
                 type="button"
                 [disabled]="busy()"
                 (click)="cancel(order.orderNumber)"

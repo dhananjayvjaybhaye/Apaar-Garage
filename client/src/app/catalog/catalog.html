@@ -29,46 +29,42 @@
     [class.expanded]="filtersOpen()" [class.rc-filters]="query().productType === 'rc'">
     <label
       >Brand
-      <select aria-label="Brand" (change)="change({ brand: $any($event.target).value || null })">
-        <option value="" [selected]="!query().brand">All brands</option>
+      <app-combobox label="Brand" (change)="change({ brand: $any($event.target).value || null })">
+        <app-option value="" [selected]="!query().brand" label="All brands" />
         @for (brand of facets().brands; track brand) {
-          <option [value]="brand" [selected]="query().brand === brand">{{ brand }}</option>
+          <app-option [value]="brand" [selected]="query().brand === brand" [label]="(brand)" />
         }
-      </select>
+      </app-combobox>
     </label>
     <label
       >Scale
-      <select aria-label="Scale" (change)="change({ scale: $any($event.target).value || null })">
-        <option value="" [selected]="!query().scale">All scales</option>
+      <app-combobox label="Scale" (change)="change({ scale: $any($event.target).value || null })">
+        <app-option value="" [selected]="!query().scale" label="All scales" />
         @for (scale of facets().scales; track scale) {
-          <option [value]="scale" [selected]="query().scale === scale">{{ scale }}</option>
+          <app-option [value]="scale" [selected]="query().scale === scale" [label]="(scale)" />
         }
-      </select>
+      </app-combobox>
     </label>
     <label
       >Sort by
-      <select aria-label="Sort by" (change)="change({ sort: $any($event.target).value || null })">
-        <option value="" [selected]="!query().sort || query().sort === 'featured'">Featured</option>
-        <option value="newest" [selected]="query().sort === 'newest'">Newest</option>
-        <option value="price-asc" [selected]="query().sort === 'price-asc'">
-          Price low to high
-        </option>
-        <option value="price-desc" [selected]="query().sort === 'price-desc'">
-          Price high to low
-        </option>
-        <option value="popular" [selected]="query().sort === 'popular'">Popular</option>
-        <option value="name" [selected]="query().sort === 'name'">Name</option>
-      </select>
+      <app-select label="Sort by" (change)="change({ sort: $any($event.target).value || null })">
+        <app-option value="" [selected]="!query().sort || query().sort === 'featured'" label="Featured" />
+        <app-option value="newest" [selected]="query().sort === 'newest'" label="Newest" />
+        <app-option value="price-asc" [selected]="query().sort === 'price-asc'" label="Price low to high" />
+        <app-option value="price-desc" [selected]="query().sort === 'price-desc'" label="Price high to low" />
+        <app-option value="popular" [selected]="query().sort === 'popular'" label="Popular" />
+        <app-option value="name" [selected]="query().sort === 'name'" label="Name" />
+      </app-select>
     </label>
     @if (query().productType === 'rc') {
       @for (filter of rcFilters; track filter.key) {
         <label>{{ filter.label }}
-          <select #filterOption [attr.aria-label]="filter.label" (change)="changeOption(filter.key, filterOption.value)">
-            <option value="" [selected]="!query()[filter.key]">Any</option>
+          <app-combobox #filterOption [label]="filter.label" (change)="changeOption(filter.key, filterOption.value)">
+            <app-option value="" [selected]="!query()[filter.key]" label="Any" />
             @for (value of filter.options; track value) {
-              <option [value]="value" [selected]="query()[filter.key] === value">{{ value }}</option>
+              <app-option [value]="value" [selected]="query()[filter.key] === value" [label]="(value)" />
             }
-          </select>
+          </app-combobox>
         </label>
       }
       <label>Shopper’s age
@@ -76,11 +72,11 @@
           [value]="query().age ?? ''" (change)="changeAge(age)" />
       </label>
       <label>Battery included
-        <select aria-label="Battery included" (change)="change({ batteryIncluded: $any($event.target).value || null })">
-          <option value="" [selected]="query().batteryIncluded === undefined">Any</option>
-          <option value="true" [selected]="query().batteryIncluded === true">Yes</option>
-          <option value="false" [selected]="query().batteryIncluded === false">No</option>
-        </select>
+        <app-select label="Battery included" (change)="change({ batteryIncluded: $any($event.target).value || null })">
+          <app-option value="" [selected]="query().batteryIncluded === undefined" label="Any" />
+          <app-option value="true" [selected]="query().batteryIncluded === true" label="Yes" />
+          <app-option value="false" [selected]="query().batteryIncluded === false" label="No" />
+        </app-select>
       </label>
     }
     <form class="price-filter" (submit)="applyPrice($event, minPrice.value, maxPrice.value)">
@@ -108,7 +104,7 @@
           placeholder="Any"
           [value]="query().maxPrice ?? ''"
       /></label>
-      <button class="secondary-button" type="submit">Apply</button>
+      <app-form-actions><button actionPrimary class="secondary-button" type="submit">Apply</button></app-form-actions>
     </form>
     <label class="stock-filter"><input type="checkbox" [checked]="query().inStock ?? false" (change)="change({ inStock: $any($event.target).checked ? 'true' : null })" /> In stock only</label>
     <a class="clear" routerLink="/catalog" [queryParams]="{ productType: query().productType }">Clear filters</a>

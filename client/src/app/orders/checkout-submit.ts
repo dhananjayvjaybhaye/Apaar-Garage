@@ -42,15 +42,15 @@ export class CheckoutSubmit {
   }
 
   async place(form: HTMLFormElement) {
-    if (this.placing()) return;
+    const user = this.auth.user();
+    if (this.placing() || !user?.phone) return;
     this.error.set('');
     this.shipping.form.markAllAsTouched();
-    this.shipping.email.markAsTouched();
     this.shipping.acceptPolicies.markAsTouched();
     const quote = this.delivery.quote();
-    const useEmail = !this.auth.user() && quote?.emailUpdates;
-    if (this.shipping.form.invalid || this.shipping.acceptPolicies.invalid || (useEmail && this.shipping.email.invalid)) {
-      form.querySelector<HTMLElement>('.ng-invalid')?.focus();
+    if (this.shipping.form.invalid || this.shipping.acceptPolicies.invalid) {
+      const field = this.shipping.form.hasError('addressLocation') ? '#shipping-pincode' : 'input.ng-invalid, select[aria-invalid="true"]';
+      requestAnimationFrame(() => form.querySelector<HTMLElement>(field)?.focus());
       return;
     }
 
@@ -67,14 +67,14 @@ export class CheckoutSubmit {
       const result = await firstValueFrom(
         this.api.place(address, quote.quote, this.checkoutKey, {
           acceptPolicies: true,
-          saveAddress: Boolean(this.auth.user() && this.shipping.saveAddress.value),
+          saveAddress: this.shipping.saveAddress.value,
           coupon: this.delivery.coupon() || undefined,
-          email: useEmail ? this.shipping.email.value.trim() || undefined : undefined,
         }),
       );
       this.cart.reload();
       await this.router.navigate(['/checkout/success', result.orderNumber], { replaceUrl: true });
     } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) this.auth.expireSession(user);
       if (error instanceof HttpErrorResponse && [409, 422].includes(error.status))
         this.delivery.refreshQuote();
       this.error.set(

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isStaging } from '../config/deployment.js';
 import { readDiscountOptions } from '../services/discounts.js';
 import { readDeliveryRules } from '../services/delivery.js';
 
@@ -31,7 +32,7 @@ export function readPaymentOptions(env) {
     deliveryFee: amount(env, 'DELIVERY_FEE', 0),
     freeDeliveryMinimum: amount(env, 'FREE_DELIVERY_MIN_ORDER_VALUE', null),
     deliveryRules: readDeliveryRules(env.DELIVERY_PINCODE_RULES),
-    onlineEnabled: enabled.data === 'true',
+    onlineEnabled: !isStaging(env) && enabled.data === 'true',
     fee,
     minimum,
     maximum,

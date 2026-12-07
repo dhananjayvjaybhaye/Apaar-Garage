@@ -15,22 +15,8 @@ async function productFor(slug) {
   return product._id;
 }
 
-function candidateBuyers({ id, guestId }) {
-  return [
-    ...new Map([id, guestId].filter(Boolean).map((buyer) => [buyer.toString(), buyer])).values(),
-  ];
-}
-
-async function verifiedBuyer(buyers, product, session = null) {
-  for (const buyer of buyers) {
-    if (
-      await Order.exists({ user: buyer, status: 'delivered', 'items.product': product }).session(
-        session,
-      )
-    )
-      return buyer;
-  }
-  return null;
+function verifiedBuyer(buyer, product, session = null) {
+  return Order.exists({ user: buyer, status: 'delivered', 'items.product': product }).session(session);
 }
 
 export async function listReviews(slug, current) {
@@ -57,27 +43,21 @@ export async function listReviews(slug, current) {
   };
 }
 
-export async function reviewAccess(slug, shopper) {
+export async function reviewAccess(slug, buyer) {
   const product = await productFor(slug);
-  const buyers = candidateBuyers(shopper);
-  const reviewed =
-    buyers.length > 0 && Boolean(await Review.exists({ product, buyer: { $in: buyers } }));
-  const canReview = !reviewed && Boolean(await verifiedBuyer(buyers, product));
+  const reviewed = Boolean(await Review.exists({ product, buyer }));
+  const canReview = !reviewed && Boolean(await verifiedBuyer(buyer, product));
   return { canReview, reviewed };
 }
 
-export async function submitReview(slug, shopper, { rating, comment }) {
+export async function submitReview(slug, buyer, { rating, comment }) {
   const product = await productFor(slug);
-  const buyers = candidateBuyers(shopper);
-  if (!buyers.length) throw new HttpError(403, 'Only verified buyers can submit a review.');
   try {
     return await mongoose.connection.transaction(async (session) => {
-      const buyer = await verifiedBuyer(buyers, product, session);
-      if (!buyer)
+      if (!(await verifiedBuyer(buyer, product, session)))
         throw new HttpError(403, 'You can review this model after your order is delivered.');
-      if (shopper.user && buyer.toString() === shopper.user._id.toString())
-        await lockAccount(buyer, session);
-      if (await Review.exists({ product, buyer: { $in: buyers } }).session(session)) {
+      await lockAccount(buyer, session);
+      if (await Review.exists({ product, buyer }).session(session)) {
         throw new HttpError(409, 'You already reviewed this model.');
       }
       await Review.create([{ product, buyer, rating, comment }], { session });

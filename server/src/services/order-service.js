@@ -12,7 +12,7 @@ import { assessCod, codIdentity, holdCodLocks, prepareCodLocks, privateKey } fro
 import { redeemCoupon } from './discounts.js';
 import { quoteCart } from './order-quote.js';
 import { lockAccount } from './account-write.js';
-import { User } from '../models/user.js';
+import { addSavedAddress } from './saved-addresses.js';
 import { CartItem } from '../models/cart-item.js';
 import { Order } from '../models/order.js';
 
@@ -20,9 +20,7 @@ export async function placeOrder(user, input, options) {
   const keyFilter = input.checkoutKey ? { user, checkoutKey: input.checkoutKey } : null;
   const keys = codIdentity(input.address, options.riskSecret);
   const customerKey = privateKey(options.riskSecret, 'coupon-phone', input.address.phone);
-  const accountKey = input.guest
-    ? undefined
-    : privateKey(options.riskSecret, 'coupon-account', user.toString());
+  const accountKey = privateKey(options.riskSecret, 'coupon-account', user.toString());
   await prepareCodLocks(keys);
   if (input.coupon) await options.initializeCoupons();
 
@@ -35,11 +33,10 @@ export async function placeOrder(user, input, options) {
 
       await holdCodLocks(keys, session);
       // Serialize the first-order eligibility check across concurrent orders for this account.
-      if (!input.guest) await lockAccount(user, session);
+      await lockAccount(user, session);
       const cart = await quoteCart(user, options, {
         session,
         pin: input.address.pincode,
-        guest: input.guest,
         coupon: input.coupon,
         customerKey,
         accountKey,
@@ -90,7 +87,6 @@ export async function placeOrder(user, input, options) {
         shippingPaise: cart.shippingPaise,
         discountPaise: cart.discountPaise,
         discountCode: cart.discountCode,
-        guest: input.guest,
         emailAddress: input.emailAddress,
         emailEvents: [notify(input, 'placed', options)].filter(Boolean),
         totalPaise: cart.totalPaise,
@@ -107,21 +103,11 @@ export async function placeOrder(user, input, options) {
       if (removed.deletedCount !== cart.lines.length) {
         throw new HttpError(409, 'Your cart changed. Review it and try again.');
       }
-      if (input.saveAddress && !input.guest) {
-        await User.updateOne(
-          {
-            _id: user,
-            'savedAddresses.9': { $exists: false },
-            savedAddresses: { $not: { $elemMatch: input.address } },
-          },
-          { $push: { savedAddresses: input.address } },
-          { session },
-        );
-      }
+      if (input.saveAddress) await addSavedAddress(user, input.address, session);
       await recordAudit(
         'order.placed',
         {
-          who: input.guest ? undefined : user,
+          who: user,
           target: order.number,
           ip: input.auditIp,
           after: orderSummary(order),

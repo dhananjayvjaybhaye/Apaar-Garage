@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { signInBuyer } from './google-fixture.js';
 import { seedProducts } from '../scripts/products.js';
 import { address, makeAdmin, shopper, startStore } from './store-fixture.js';
 
 test('store HTTP contracts', async (t) => {
   const origin = await startStore(t);
   const model = seedProducts[0];
-  const credentials = { email: 'buyer@example.test', password: 'sample-password' };
+  const credentials = { email: 'buyer@example.test' };
   const buyer = shopper(origin);
   let orderNumber;
 
@@ -31,34 +32,21 @@ test('store HTTP contracts', async (t) => {
     }
   });
 
-  await t.test('registration, session, login and logout retain their contracts', async () => {
+  await t.test('Google session, repeat sign-in and logout retain their contracts', async () => {
     await buyer('/auth/me', { status: 401 });
     assert.equal((await buyer('/auth/me?optional=true')).value, null);
-    const registration = await buyer('/auth/register', {
-      method: 'POST',
-      body: { ...credentials, name: 'Test Customer' },
-      status: 201,
-    });
-    assert.deepEqual(Object.keys(registration.value).sort(), ['email', 'id', 'name']);
-    assert.match(registration.headers.getSetCookie()[0], /HttpOnly/i);
-    assert.equal(registration.headers.get('cache-control'), 'no-store');
-    assert.deepEqual((await buyer('/auth/me')).value, registration.value);
-    await buyer('/auth/register', {
-      method: 'POST',
-      body: { ...credentials, name: 'Duplicate' },
-      status: 409,
-    });
+    const signed = await signInBuyer(buyer, credentials);
+    assert.deepEqual(Object.keys(signed.value).sort(), ['email', 'googleLinked', 'id', 'name', 'phone', 'picture', 'profileRequired']);
+    assert.ok(signed.headers.getSetCookie().some((cookie) => /^apaar_session=.*HttpOnly/i.test(cookie)));
+    assert.equal(signed.headers.get('cache-control'), 'no-store');
+    const profile = (await buyer('/auth/me')).value;
+    assert.equal(profile.phone, address.phone);
     await buyer('/auth/logout', { method: 'POST', body: {}, status: 204 });
     await buyer('/auth/me', { status: 401 });
-    await buyer('/auth/login', {
-      method: 'POST',
-      body: { ...credentials, password: 'wrong-password' },
-      status: 401,
-    });
-    assert.deepEqual(
-      (await buyer('/auth/login', { method: 'POST', body: credentials })).value,
-      registration.value,
-    );
+    assert.deepEqual((await signInBuyer(buyer, credentials)).value, profile);
+    for (const path of ['/auth/login', '/auth/register']) {
+      await buyer(path, { method: 'POST', body: {}, status: 404 });
+    }
   });
 
   await t.test('cart validates quantity and supports add, update and remove', async () => {
@@ -85,8 +73,8 @@ test('store HTTP contracts', async (t) => {
   });
 
   await t.test('COD checkout clears the cart and reduces stock exactly once', async () => {
-    await shopper(origin)('/orders/quote', { status: 409 });
-    assert.deepEqual((await shopper(origin)('/orders/quote?empty=ok')).value, { empty: true });
+    await buyer('/orders/quote', { status: 409 });
+    assert.deepEqual((await buyer('/orders/quote?empty=ok')).value, { empty: true });
     await buyer('/cart/items', { method: 'POST', body: { slug: model.slug, quantity: 2 } });
     const { value: quote } = await buyer('/orders/quote?pincode=' + address.pincode);
     assert.equal(quote.codFeePaise, 3000);

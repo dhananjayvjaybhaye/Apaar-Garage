@@ -38,6 +38,7 @@ import { StoreInformation } from '../store-footer/store-info';
 export class ProductDisclosures {
   readonly product = input.required<Product>();
   private readonly store = inject(StoreInformation);
+  protected readonly warrantyDays = computed(() => this.product().warrantyDays ?? this.store.data()?.defaultWarrantyDays);
   protected readonly returnDays = computed(
     () => this.product().returnWindowDays ?? this.store.data()?.defaultReturnWindowDays,
   );

@@ -21,12 +21,7 @@ h1 {
   color: var(--text);
   font-family: var(--mono);
 }
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 1.25rem;
-}
+app-form-actions { margin-top: 1.25rem; }
 .success-skeleton {
   min-height: 12rem;
 }

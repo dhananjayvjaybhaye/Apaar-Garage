@@ -156,9 +156,9 @@ export async function redeemCoupon({ coupon, customerKey, accountKey, orderNumbe
 }
 
 export async function discountFor(input) {
-  const { user, guest, coupon, subtotal, options, session } = input;
+  const { user, coupon, subtotal, options, session } = input;
   if (coupon) return couponDiscount(input);
-  if (!guest && options.firstOrderPercent && !(await Order.exists({ user }).session(session))) {
+  if (options.firstOrderPercent && !(await Order.exists({ user }).session(session))) {
     const discountPaise = percentage(subtotal, options.firstOrderPercent);
     if (discountPaise > 0) return { discountPaise, discountCode: firstOrderCode };
   }

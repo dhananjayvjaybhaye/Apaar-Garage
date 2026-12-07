@@ -4,7 +4,7 @@ import { seedProducts } from '../scripts/products.js';
 import { millisecondsPerDay } from '../src/config/business.js';
 import { CouponRedemption } from '../src/models/coupon.js';
 import { Order } from '../src/models/order.js';
-import { address, makeAdmin, shopper, startStore } from './store-fixture.js';
+import { address, makeAdmin, makeBuyer, shopper, startStore } from './store-fixture.js';
 
 const [product] = seedProducts;
 const post = (body, status) => ({ method: 'POST', body, status });
@@ -14,22 +14,15 @@ const orderPath = (number) => '/admin/orders/' + number;
 const signedIn = {
   email: 'coupon-user@example.test',
   name: 'Coupon Buyer',
-  password: 'sample-password',
 };
 
 async function prepareBuyer(origin) {
-  const buyer = shopper(origin);
+  const buyer = await makeBuyer(origin);
   await buyer('/cart/items', post({ slug: product.slug, quantity: 1 }));
   return buyer;
 }
 function submit(buyer, nextAddress, expected, coupon) {
-  return buyer(
-    '/orders',
-    post(
-      { acceptPolicies: true, address: nextAddress, coupon, email: 'receipt@example.test' },
-      expected,
-    ),
-  );
+  return buyer('/orders', post({ acceptPolicies: true, address: nextAddress, coupon }, expected));
 }
 async function progress(admin, number, ...steps) {
   for (const step of steps)
@@ -92,7 +85,7 @@ test('store settings, COD controls and coupon redemptions', async (t) => {
       const [a, b] = await Promise.all([prepareBuyer(origin), prepareBuyer(origin)]);
       const results = await Promise.all([
         submit(a, { ...address, phone: '+91 (98765) 43210' }, [201, 409]),
-        submit(b, { ...address, addressLine1: '11 Test Street' }, [201, 409]),
+        submit(b, { ...address, houseNumber: '11' }, [201, 409]),
       ]);
       assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409]);
       const winner = results.find(({ status }) => status === 201).value.orderNumber;
@@ -118,8 +111,7 @@ test('store settings, COD controls and coupon redemptions', async (t) => {
         {
           ...address,
           phone: '8765432101',
-          addressLine1: '77, Ridge-Road',
-          addressLine2: 'Unit 4',
+          houseNumber: '77', street: 'Ridge-Road', locality: 'Unit 4',
         },
         201,
       );
@@ -128,7 +120,7 @@ test('store settings, COD controls and coupon redemptions', async (t) => {
         {
           ...address,
           phone: '8765432102',
-          addressLine1: '77 ridge road unit 4',
+          houseNumber: '77', street: 'ridge road', locality: 'unit 4',
           city: 'PUNE',
         },
         409,
@@ -176,7 +168,7 @@ test('store settings, COD controls and coupon redemptions', async (t) => {
       await progress(admin, flagged, 'packed', 'shipped', 'delivered');
       assert.deepEqual(
         (await Order.findOne({ number: flagged }).lean()).emailEvents.map(({ kind }) => kind),
-        ['placed', 'confirmed', 'shipped', 'delivered'],
+        ['placed', 'shipped', 'delivered'],
       );
       await configure({ undeliveredThreshold: 1, repeatedUndeliveredAction: 'block' });
       await submit(await prepareBuyer(origin), shipping, 409);
@@ -232,8 +224,7 @@ test('store settings, COD controls and coupon redemptions', async (t) => {
       }
 
       await admin('/admin/coupons', put({ code: 'SMALL', amountPaise: 1 }));
-      const signed = shopper(origin);
-      await signed('/auth/register', post(signedIn, 201));
+      const signed = await makeBuyer(origin, signedIn);
       await signed('/cart/items', post({ slug: product.slug, quantity: 1 }));
       assert.equal((await signed('/orders/quote')).value.discountCode, 'FIRST_ORDER');
       const withCoupon = (await signed('/orders/quote?coupon=SMALL')).value;

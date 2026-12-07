@@ -2,7 +2,7 @@
   <span class="icon icon-cart" aria-hidden="true"></span><span class="visually-hidden">Cart </span><span class="count">{{ store.cart().totalQuantity }}</span>
 </button>
 <dialog #drawer class="drawer" aria-labelledby="drawer-title" (close)="open.set(false)">
-  <header><h2 id="drawer-title">Your cart</h2><button class="secondary-button" type="button" autofocus (click)="close()">Close</button></header>
+  <header><h2 id="drawer-title">Your cart</h2></header>
   @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
   @if (undone(); as item) {
     <p class="undo" role="status">{{ item.name }} removed. <button type="button" class="secondary-button" [disabled]="store.busy()" (click)="undo(item)">Undo</button></p>
@@ -37,6 +37,14 @@
       }
     </ul>
     <p class="subtotal">Subtotal <strong>{{ store.cart().subtotal | currency:'INR':'symbol':'1.2-2' }}</strong></p>
-    <div class="actions"><a class="secondary-button" routerLink="/cart" (click)="close()">View cart</a><a class="primary-button" routerLink="/checkout" (click)="close()">Checkout</a></div>
   }
+  <app-form-actions>
+    <button class="secondary-button" type="button" autofocus (click)="close()">Close</button>
+    @if (store.cart().items.length) {
+      <a class="secondary-button" routerLink="/cart" (click)="close()">View cart</a>
+    }
+    @if (store.cart().items.length) {
+      <a actionPrimary class="primary-button" routerLink="/checkout" (click)="close()">Checkout</a>
+    }
+  </app-form-actions>
 </dialog>

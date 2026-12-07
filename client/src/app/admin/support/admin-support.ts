@@ -1,3 +1,5 @@
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FieldControl, FormField } from '../../ui/form-field/form-field';
@@ -20,7 +22,7 @@ export interface TicketSummary {
 }
 
 @Component({
-  imports: [RouterLink, FieldControl, FormField, AdminFilter, AdminPager, AdminDeadline],
+  imports: [AppSelect, SelectOption, RouterLink, FieldControl, FormField, AdminFilter, AdminPager, AdminDeadline],
   templateUrl: './admin-support.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

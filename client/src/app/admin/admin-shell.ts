@@ -11,6 +11,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, fromEvent, interval, merge, throttleTime } from 'rxjs';
+import { AdminIcon } from './admin-icon';
+import { AdminCommandPalette } from './admin-command-palette';
+import { AdminNotifications } from './admin-notifications';
 import { apiMessage } from '../api-message';
 import { BrandLogo } from '../ui/brand-logo';
 import { AdminProductDrafts } from './products/admin-product-drafts';
@@ -25,9 +28,10 @@ import {
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, BrandLogo],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, BrandLogo, AdminIcon, AdminCommandPalette, AdminNotifications],
+  host: { '(document:keydown)': 'shortcuts($event)' },
   templateUrl: './admin-shell.html',
-  styleUrls: ['./admin-shell.css', './admin-list.css'],
+  styleUrls: ['./admin-shell.css', './admin-list.css', './admin-control-room.css', './admin-toolbar.css', './admin-workspace-overlays.css', './admin-room-responsive.css'],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -37,6 +41,16 @@ export class AdminShell {
   protected readonly sessions = inject(AdminSessionStore);
   protected readonly navigation = this.sessions.sections;
   protected readonly menuOpen = signal(false);
+  protected readonly paletteOpen = signal(false);
+  private readonly browser = inject(DOCUMENT).defaultView;
+  protected readonly collapsed = signal(this.preference('admin-sidebar') === 'icons');
+  protected readonly compact = signal(this.preference('admin-density') === 'compact');
+  protected readonly role = computed(() => {
+    const session = this.sessions.session();
+    if (!session) return '';
+    if (session.access === 'owner') return 'Owner';
+    return session.hasStaff ? 'Staff' : 'Administrator';
+  });
   private readonly now = signal(Date.now());
   private readonly remaining = computed(() => this.sessions.remainingMs(this.now()));
   protected readonly absoluteSoon = computed(
@@ -77,6 +91,33 @@ export class AdminShell {
         });
       }
     });
+  }
+
+  protected shortcuts(event: KeyboardEvent) {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+        !this.sessions.hasPermissions()) return;
+    event.preventDefault();
+    this.paletteOpen.set(true);
+  }
+
+  protected toggleSidebar() {
+    this.collapsed.update((value) => !value);
+    this.savePreference('admin-sidebar', this.collapsed() ? 'icons' : 'full');
+  }
+
+  protected toggleDensity() {
+    this.compact.update((value) => !value);
+    this.savePreference('admin-density', this.compact() ? 'compact' : 'comfortable');
+  }
+
+  private preference(key: string) {
+    try { return this.browser?.localStorage.getItem(key); }
+    catch { return null; }
+  }
+
+  private savePreference(key: string, value: string) {
+    try { this.browser?.localStorage.setItem(key, value); }
+    catch { /* Keep the preference for this session. */ }
   }
 
   protected async staySignedIn() {

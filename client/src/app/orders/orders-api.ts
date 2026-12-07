@@ -1,17 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-export interface ShippingAddress {
-  fullName: string;
-  phone: string;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
-  state: string;
-  pincode: string;
-}
-
-export type SavedAddress = ShippingAddress & { id: string };
+import type { ShippingAddress } from '../addresses/address';
+export type { ShippingAddress } from '../addresses/address';
 
 export interface OrderItem {
   slug: string;
@@ -77,7 +68,7 @@ export class OrdersApi {
     address: ShippingAddress,
     quote: string,
     checkoutKey: string,
-    options: { acceptPolicies: true; saveAddress?: boolean; coupon?: string; email?: string },
+    options: { acceptPolicies: true; saveAddress?: boolean; coupon?: string },
   ) {
     return this.http.post<{ orderNumber: string }>('/api/orders', {
       address,

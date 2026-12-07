@@ -1,0 +1,46 @@
+# The free web service sleeps after 15 minutes without inbound traffic.
+services:
+  - type: web
+    name: apaar-garage-staging
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --prefix client --include=dev && npm run build --prefix client && npm ci --prefix server --omit=dev
+    startCommand: npm start --prefix server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.22.3"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: staging
+      - key: SERVE_STOREFRONT
+        value: "true"
+      - key: BIND_ADDRESS
+        value: "0.0.0.0"
+      - key: APP_TRUST_PROXY_HOPS
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_LOGIN_ENABLED
+        value: "true"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: EMAIL_OTP_ENABLED
+        value: "false"
+      - key: ORDER_EMAIL_ENABLED
+        value: "false"
+      - key: PAYMENT_ONLINE_ENABLED
+        value: "false"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

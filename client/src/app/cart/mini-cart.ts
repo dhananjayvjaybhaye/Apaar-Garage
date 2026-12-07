@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { Magnetic } from '../motion/magnetic';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
@@ -10,7 +11,7 @@ import { CartStore, type CartItem } from './cart-store';
 
 @Component({
   selector: 'app-mini-cart',
-  imports: [Magnetic, CurrencyPipe, RouterLink, ShopLoading, ShopState],
+  imports: [FormActions, Magnetic, CurrencyPipe, RouterLink, ShopLoading, ShopState],
   templateUrl: './mini-cart.html',
   styleUrl: './mini-cart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

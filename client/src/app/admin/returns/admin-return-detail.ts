@@ -1,3 +1,6 @@
+import { FormActions } from '../../ui/button/form-actions';
+import { AppSelect } from '../../ui/select/select';
+import { SelectOption } from '../../ui/select/select-option';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -25,7 +28,7 @@ interface ReturnDetail extends ReturnSummary {
 }
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, RouterLink, FieldControl, FormField],
+  imports: [FormActions, AppSelect, SelectOption, CurrencyPipe, DatePipe, RouterLink, FieldControl, FormField],
   templateUrl: './admin-return-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

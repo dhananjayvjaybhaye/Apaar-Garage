@@ -1,0 +1,34 @@
+.admin-notifications { position: relative; }
+.admin-notifications summary { position: relative; list-style: none; }
+.admin-notifications summary::-webkit-details-marker { display: none; }
+.notification-count {
+  position: absolute; top: -.28rem; right: -.28rem; display: grid; place-items: center;
+  min-width: 1.1rem; height: 1.1rem; padding: 0 .17rem; border-radius: .8rem;
+  font-size: .66rem; font-weight: 800; background: #e65a65; color: #180f13;
+}
+.admin-notifications section, .admin-command {
+  border: 1px solid #585260; border-radius: .9rem; color: var(--text);
+  background: #1d2028; box-shadow: 0 20px 65px #000b;
+}
+.admin-notifications section {
+  position: absolute; z-index: 5; inset: calc(100% + .65rem) 0 auto auto;
+  width: min(22rem, calc(100vw - 1.5rem)); padding: .85rem; max-height: min(70vh, 29rem); overflow: auto;
+}
+.admin-notifications section a {
+  display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding: .5rem;
+  color: var(--text); text-decoration: none; border-radius: .4rem;
+}
+.admin-notifications a:hover { background: #2d313b; }
+.admin-notifications a span { display: grid; }
+.admin-notifications :is(small, time) { font-size: .72rem; color: var(--muted); }
+.admin-notifications .notification-urgent { border-inline-start: 2px solid #ee7883; }
+.admin-notifications .notification-urgent time { color: #ffaeb3; }
+.admin-command { width: min(37rem, calc(100% - 1.5rem)); padding: 1rem; margin: min(15vh, 7rem) auto auto; }
+.admin-command::backdrop { background: #08090bc9; backdrop-filter: blur(4px); }
+.admin-command header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .65rem; }
+.admin-command header h2 { margin: 0; }
+.admin-command input { width: 100%; }
+.admin-command ul { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 50vh; overflow: auto; }
+.admin-command li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .55rem; cursor: pointer; border-radius: .35rem; }
+.admin-command li[aria-selected='true'] { background: #493326; color: #ffda9d; }
+.admin-command small { color: var(--muted); }

@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { AmbientVisible } from '../motion/ambient-visible';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ const empty: SearchState = { loading: false, items: [] };
 
 @Component({
   selector: 'app-shop-search',
-  imports: [AmbientVisible, CurrencyPipe, RouterLink],
+  imports: [FormActions, AmbientVisible, CurrencyPipe, RouterLink],
   templateUrl: './shop-search.html',
   styleUrl: './shop-search.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -35,6 +35,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/auth/me?optional=true').flush(null);
+    http.expectNone('/api/auth/google/challenge');
     await mockStoreInfo(http);
     await TestBed.inject(Router).navigateByUrl('/catalog');
     await fixture.whenStable();
@@ -65,6 +66,7 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/auth/me?optional=true').flush(null);
+    http.expectNone('/api/auth/google/challenge');
     await mockStoreInfo(http);
     await TestBed.inject(Router).navigateByUrl('/product/bmw-r-1250-gs');
     const product = await vi.waitFor(() => http.expectOne('/products/bmw-r-1250-gs'));

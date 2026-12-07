@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -15,7 +16,7 @@ const stages = ['placed', 'confirmed', 'packed', 'shipped', 'delivered'] as cons
 
 @Component({
   selector: 'app-order-tracking',
-  imports: [DatePipe, TitleCasePipe, RouterLink, ShopLoading, ShopState],
+  imports: [FormActions, DatePipe, TitleCasePipe, RouterLink, ShopLoading, ShopState],
   template: `
     <main class="container tracking">
       <h1>Track order</h1>
@@ -35,23 +36,23 @@ const stages = ['placed', 'confirmed', 'packed', 'shipped', 'delivered'] as cons
         </ol>
         @if (current.shipment?.courier; as courier) { <p>Courier {{ courier }} · {{ current.shipment?.awb }}</p> }
         @if (current.shipment?.trackingUrl; as url) { <p><a [href]="url" rel="noopener noreferrer">Track with courier</a></p> }
-        @if (current.invoiceNumber) { <p><a [routerLink]="['/track-order', current.orderNumber, 'invoice']">View invoice or bill</a></p> }
-        @if (current.guest && current.canCancel) {
-          @if (confirmCancel()) {
-            <p>Cancel this order?</p>
-            <button class="secondary-button" type="button" [disabled]="cancelling()" (click)="confirmCancel.set(false)">Keep order</button>
-            <button class="primary-button" type="button" [disabled]="cancelling()" (click)="cancel(current.orderNumber)">Confirm cancellation</button>
-          } @else {
-            <button class="secondary-button" type="button" (click)="confirmCancel.set(true)">Cancel order</button>
-          }
-        }
+        @if (current.canCancel && confirmCancel()) { <p>Cancel this order?</p> }
         @if (cancelError()) { <p class="error-text" role="alert">{{ cancelError() }}</p> }
-        @if (current.guest) {
-          <p class="muted">Bookmark this page to track your order from this browser.</p>
-        } @else {
+        <app-form-actions>
+          @if (current.canCancel && confirmCancel()) {
+            <button class="danger-button" actionDanger type="button" [disabled]="cancelling()" (click)="cancel(current.orderNumber)">Confirm cancellation</button>
+          } @else if (current.canCancel) {
+            <button class="danger-button" actionDanger type="button" (click)="confirmCancel.set(true)">Cancel order</button>
+          }
+          @if (current.canCancel && confirmCancel()) {
+            <button class="secondary-button" type="button" [disabled]="cancelling()" (click)="confirmCancel.set(false)">Keep order</button>
+          }
+          @if (current.invoiceNumber) {
+            <a class="secondary-button" [routerLink]="['/track-order', current.orderNumber, 'invoice']">View invoice or bill</a>
+          }
           <a class="secondary-button" routerLink="/orders">Order history</a>
-        }
-        <button class="secondary-button refresh" type="button" (click)="order.reload()">Refresh tracking</button>
+          <button class="primary-button" actionPrimary type="button" (click)="order.reload()">Refresh tracking</button>
+        </app-form-actions>
       } @else {
         <app-shop-state title="Tracking unavailable" [message]="failure()" [retryable]="true" (retry)="order.reload()" />
       }
@@ -65,7 +66,6 @@ const stages = ['placed', 'confirmed', 'packed', 'shipped', 'delivered'] as cons
     li.reached::before { background:var(--accent, #ec4747); }
     li[aria-current] strong { text-decoration:underline; }
     time, li span { color:var(--muted); }
-    .refresh { margin-left:.5rem; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -118,6 +118,6 @@ export class OrderTracking {
   }
 
   protected failure() {
-    return apiMessage(this.order.error(), 'Tracking could not load. Try again from the browser used for checkout.');
+    return apiMessage(this.order.error(), 'Tracking could not load. Check your order history and try again.');
   }
 }

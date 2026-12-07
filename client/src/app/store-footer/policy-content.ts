@@ -19,7 +19,7 @@ export function policyContent(
   const cancellation = section(
     'cancel',
     'Cancellation',
-    'Customers can cancel while the order is Placed or Confirmed. Use order history or the guest tracking link from the browser used at checkout. Once the order is packed, contact customer care for help. Shipped orders can’t be cancelled through the store.',
+    'Customers can cancel while the order is Placed or Confirmed. Use order history while signed in. Once the order is packed, contact customer care for help. Shipped orders can’t be cancelled through the store.',
   );
   const failedCod = section(
     'failed-cod',
@@ -49,7 +49,7 @@ export function policyContent(
           section(
             'tracking',
             'Tracking your shipment',
-            'Open Track order from your confirmation or order history. For guest orders, use the browser where you checked out. Courier tracking appears once it is available.',
+            'Sign in and open Track order from your order history. Courier tracking appears once it is available. Contact customer care for help with older guest orders.',
           ),
           section(
             'cod',
@@ -114,12 +114,12 @@ export function policyContent(
           section(
             'account',
             'Data we collect and why',
-            'We use contact, delivery, account, and order details to fulfil orders, handle returns, prevent abuse, and answer support requests. Passwords are stored as hashes. Saved addresses and wishlists are linked to your account. Verified reviews show the submitted rating and text.',
+            'We use your verified email to identify your store account and deliver one-time sign-in codes. If you choose Google, it shares your name, verified email, profile picture and unique Google account ID. We ask for your name, an Indian mobile number and agreement to the store terms when you finish a new profile. We use contact, delivery, account and order details to fulfil orders, handle returns, prevent abuse and answer support requests. Saved addresses and wishlists are linked to your account. Verified reviews show the submitted rating and text.',
           ),
           section(
             'browser',
             'Cookies and browser storage',
-            'Session cookies keep you signed in or link a guest cart and order to your browser. Browser storage can remember your guest wishlist, recent views, and stock alerts.',
+            'Session cookies keep you signed in or link a guest cart to your browser. Remembering a device keeps your buyer session active for up to 60 days after use. You can revoke that device session by signing out. The guest cart is merged into your account when you sign in. Browser storage can remember your guest wishlist, recent views, and stock alerts.',
           ),
           section(
             'retention',
@@ -143,7 +143,7 @@ export function policyContent(
           section(
             'rights',
             'Access, correct, or delete your information',
-            'Sign in to download your linked account data or close your account after open orders and returns finish. Contact us to request corrections or help with guest records.',
+            'Sign in to download your account data. To close your Apaar Garage account, finish any open orders and returns, then enter the confirmation code sent to your account email. Closing your store account does not delete your Google account. Contact us to request corrections or help with older guest records.',
           ),
           section(
             'children',

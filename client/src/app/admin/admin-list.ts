@@ -1,3 +1,4 @@
+import { FormActions } from '../ui/button/form-actions';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { apiMessage } from '../api-message';
@@ -33,7 +34,7 @@ export function adminList<T>(endpoint: string) {
 
 @Component({
   selector: 'app-admin-filter',
-  imports: [FieldControl, FormField],
+  imports: [FormActions, FieldControl, FormField],
   template: `
     <form #form class="admin-box form-grid-container" (submit)="search($event, form)">
       <div class="form-grid">
@@ -42,7 +43,7 @@ export function adminList<T>(endpoint: string) {
         </app-form-field>
         <ng-content />
       </div>
-      <button type="submit" class="primary-button">Apply filters</button>
+      <app-form-actions><button actionPrimary type="submit" class="primary-button">Apply filters</button></app-form-actions>
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

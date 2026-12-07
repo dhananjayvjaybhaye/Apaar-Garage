@@ -1,6 +1,6 @@
 <main class="admin-panel-stack">
   <header class="admin-header">
-    <h1>Return details</h1><a class="secondary-button" routerLink="/admin/returns">Back to returns</a>
+    <h1>Return details</h1>
   </header>
   @if (action.error()) { <p class="error-text" role="alert">{{ action.error() }}</p> }
   @if (action.notice()) { <p role="status">{{ action.notice() }}</p> }
@@ -41,19 +41,19 @@
         <fieldset [disabled]="action.busy() || resource.isLoading()">
           <div class="form-grid">
             <app-form-field #actionField controlId="return-action" label="Action" [required]="true">
-              <select #choice required [appFieldControl]="actionField" (change)="choose(choice.value, entry)">
-                <option value="">Choose an action</option>
-                @for (next of entry.actions; track next) { <option [value]="next">{{ actionLabels[next] }}</option> }
-              </select>
+              <app-select #choice [value]="selected()" required [appFieldControl]="actionField" (change)="choose(choice.value, entry)">
+                <app-option value="" label="Choose an action" />
+                @for (next of entry.actions; track next) { <app-option [value]="next" [label]="(actionLabels[next])" /> }
+              </app-select>
             </app-form-field>
             @if (selected() === 'received') {
               @for (item of entry.items; track item.slug) {
                 <app-form-field #condition [controlId]="'return-condition-' + item.slug"
                   [label]="'Condition for ' + (item.name || item.slug)" [required]="true">
-                  <select [name]="'condition-' + item.slug" [appFieldControl]="condition" required>
-                    <option value="">Choose a condition</option>
-                    <option value="resalable">Resalable</option><option value="damaged">Damaged</option>
-                  </select>
+                  <app-select [name]="'condition-' + item.slug" [appFieldControl]="condition" required>
+                    <app-option value="" label="Choose a condition" />
+                    <app-option value="resalable" label="Resalable" /><app-option value="damaged" label="Damaged" />
+                  </app-select>
                 </app-form-field>
               }
             }
@@ -68,7 +68,14 @@
               <textarea name="note" [appFieldControl]="note" maxlength="500"></textarea>
             </app-form-field>
           </div>
-          <button class="primary-button" type="submit" [disabled]="!selected()">Save return</button>
+          <app-form-actions>
+            @if (selected() === 'rejected') {
+              <button actionDanger class="danger-button" type="submit">Save return</button>
+            } @else {
+              <button actionPrimary class="primary-button" [class.success-button]="selected() === 'approved'"
+                type="submit" [disabled]="!selected()">Save return</button>
+            }
+          </app-form-actions>
         </fieldset>
       </form>
     }
@@ -77,4 +84,5 @@
     <p class="error-text" role="alert">{{ error() }}</p>
     <button type="button" class="secondary-button" (click)="resource.reload()">Retry</button>
   }
+  <app-form-actions><a class="secondary-button" routerLink="/admin/returns">Back to returns</a></app-form-actions>
 </main>

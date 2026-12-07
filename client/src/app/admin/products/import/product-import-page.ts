@@ -1,3 +1,6 @@
+import { FormActions } from '../../../ui/button/form-actions';
+import { AppSelect } from '../../../ui/select/select';
+import { SelectOption } from '../../../ui/select/select-option';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FieldControl, FormField } from '../../../ui/form-field/form-field';
@@ -12,7 +15,7 @@ import { productRequestMessage } from '../admin-product-feedback';
 
 @Component({
   selector: 'app-product-import-page',
-  imports: [RouterLink, FormField, FieldControl],
+  imports: [FormActions, AppSelect, SelectOption, RouterLink, FormField, FieldControl],
   templateUrl: './product-import-page.html',
   styleUrl: './product-import.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,6 +6,7 @@ import { historyPageSize, importModes } from '../config/product-import.js';
 import { productImportCapacity, readImportUpload } from '../middleware/product-import-upload.js';
 import { AuditLog } from '../models/admin-security.js';
 import { Product } from '../models/product.js';
+import { activeProduct } from '../services/product-trash.js';
 import { adminAudit, recordAudit } from '../services/audit.js';
 import { draftProductIssues, productChecklist } from '../services/admin-product-actions.js';
 import {
@@ -67,7 +68,7 @@ function download(template) {
     const includeCost = template || req.query.includeCost === 'true';
     const cursor = template
       ? examples
-      : Product.find()
+      : Product.find(activeProduct)
           .sort({ sku: 1, slug: 1 })
           .select(includeCost ? '+costPrice' : '-costPrice')
           .lean()
@@ -93,7 +94,7 @@ async function failedCsv(rows) {
   return (await sheetStream('csv', records).toArray()).join('');
 }
 
-async function prefill(req, res) {
+async function prefill(req, res, settings) {
   const { sheet } = await readImportUpload(req, { extensions: [...extensions, '.json'] });
   const [record, extra] = await parsePrefill(sheet);
   if (!record || extra) throw new HttpError(400, 'Use a file containing exactly one product row.');
@@ -111,7 +112,7 @@ async function prefill(req, res) {
   res.json({
     values: draft,
     issues: [...errors, ...draftProductIssues(candidate)],
-    publishing: productChecklist(candidate),
+    publishing: productChecklist(candidate, (await settings.read()).gstRegistered),
   });
 }
 
@@ -169,7 +170,7 @@ export function createAdminProductImportsRouter(requireAdmin, options) {
   });
   router.post('/preview', productImportCapacity(importHandler(options, false)));
   router.post('/apply', productImportCapacity(importHandler(options, true)));
-  router.post('/prefill', productImportCapacity(prefill));
+  router.post('/prefill', productImportCapacity((req, res) => prefill(req, res, options.settings)));
   if (options.extractor)
     router.post(
       '/extract',

@@ -65,6 +65,7 @@ Use `/admin` for operational counts, collected sales, and audit activity. Use `/
 | `JWT_SECRET` | Random secret of at least 32 bytes. |
 | `ADMIN_REQUIRE_2FA`, `ADMIN_TOTP_KEY` | Authenticator enrollment is mandatory in production. An optional stable 64-character hex key encrypts authenticator secrets. |
 | `ADMIN_TRUST_LOOPBACK_PROXY` | Enable only when a trusted proxy on the same host overwrites forwarded IP headers. Without it, IP limits use the direct peer address. |
+| `GOOGLE_LOGIN_ENABLED`, `GOOGLE_CLIENT_ID` | Optional Google buyer sign-in flag and public web client ID. Register the exact storefront origins as Authorized JavaScript origins. |
 | `CORS_ORIGINS` | Comma-separated HTTP(S) origins without trailing slashes. |
 | `PAYMENT_ONLINE_ENABLED` | Defaults to `false`. Online payment currently returns an unavailable response when enabled. |
 | `COD_FEE` | Cash on Delivery charge. Defaults to zero. |
@@ -76,10 +77,14 @@ Use `/admin` for operational counts, collected sales, and audit activity. Use `/
 | `BUSINESS_KEY_SECRET`, `ORDER_RETENTION_DAYS` | Stable secret for private lookup keys and tokens, and days to keep anonymized orders from order creation. |
 | `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_STATE` | Seller identity snapshotted on each order. Match the state name used at checkout for GST splitting. |
 | `GST_REGISTERED`, `SELLER_GSTIN` | Defaults to false and issues a bill of supply without tax lines. If true, enter the seller name, address, state and GSTIN. |
-| `ORDER_EMAIL_ENABLED`, `ORDER_EMAIL_FROM` | Enable order email and set your verified sender address. |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` | Resend is the default HTTPS provider. Use a verified sender and a sending-only key for its domain. |
+| `EMAIL_DAILY_LIMIT`, `EMAIL_SITE_URL`, `EMAIL_SUPPORT_EMAIL`, `ORDER_EMAIL_ENABLED`, `EMAIL_OTP_ENABLED` | Set the daily quota, public HTTPS logo origin and support address, or disable an individual channel. |
 
 The first settings read saves the defaults into MongoDB. After that, owners can change store details and checkout rules under **Admin → Settings**. The storefront’s public details are available at `/api/store-info`. Before launch, complete seller and grievance contacts, policy terms and real product disclosures using the [change guide](docs/CHANGE-GUIDE.md#complete-seller-details-and-policies-before-launch).
-| `ORDER_SMTP_HOST`, `ORDER_SMTP_PORT`, `ORDER_SMTP_USER`, `ORDER_SMTP_PASSWORD` | SMTP connection and credentials. Email defaults to off. |
+
+## Staging
+
+Deploy the API and built storefront on one Render Free service with Atlas and Cloudinary. See the [staging deployment guide](docs/STAGING-DEPLOYMENT.md).
 
 ## Checks
 
@@ -117,7 +122,7 @@ npm.cmd run preview
 
 The loopback preview at `http://127.0.0.1:4200` serves the built files with gzip and forwards `/products` and `/api` requests to the local API. Set `PREVIEW_PORT` or `PREVIEW_API` to use another port or API origin. For sign-in and cart writes, include the preview origin in the API's `CORS_ORIGINS`. Audit the home page, `/catalog`, and an existing product URL with Lighthouse in mobile mode. Use a fresh session to include the first-visit garage intro, and keep the same catalog data and throttling when comparing builds. Production hosts should enable Brotli or gzip for scripts, styles, and HTML.
 
-For a storefront review, run the preview with seeded products and try 1366×768, 1536×864, 1920×1080, 768×1024, and 390×844. On desktop, start in Cars, step to RC, scroll into the shop, and scroll back into RC. Reload a scrolled home page and repeat using the browser Back button. On mobile, use the four static garage buttons and place a guest COD order in a disposable database. Follow its tracking link, then check sign-in, the wishlist, and an unknown URL.
+For a storefront review, run the preview with seeded products and try 1366×768, 1536×864, 1920×1080, 768×1024, and 390×844. On desktop, start in Cars, step to RC, scroll into the shop, and scroll back into RC. Reload a scrolled home page and repeat using the browser Back button. On mobile, use the four static garage buttons and sign in with Google and place a COD order in a disposable database. Follow its tracking link, then check sign-in, the wishlist, and an unknown URL.
 
 ## Folder structure
 
